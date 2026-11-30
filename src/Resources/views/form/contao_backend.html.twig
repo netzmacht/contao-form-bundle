@@ -3,7 +3,9 @@
 {# Rows #}
 {%- block form_row -%}
     {% if 'form_generator' not in form.vars.block_prefixes and 'dca_form' not in form.vars.block_prefixes and 'fieldset' not in form.vars.block_prefixes %}
-    <div class="widget{% if form.vars.contaoWidget.class %} {{ form.vars.contaoWidget.class }}{% endif %}">
+    <div class="widget{% if form.vars.contaoWidget.class %} {{ form.vars.contaoWidget.class }}{% endif %}"
+        {%- if not form.vars.valid %} data-contao--scroll-offset-target="widgetError"{% endif %}
+        {%- if form.vars.contaoWidget.color_picker|default(false) %} data-controller="contao--color-picker" data-contao--color-picker-theme-value="monolith"{% endif %}>
     {% endif %}
     {% if label is not empty and 'checkbox' not in form.vars.block_prefixes  %}
         <h3>{{- form_label(form) -}}</h3>
@@ -25,29 +27,84 @@
 
 {# Widgets #}
 
+{# Every field stores the scroll position on focus, Contao restores it after submitting (contao--scroll-offset, 5.3+) #}
+
 {% block form_widget_simple -%}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_text')|trim}) %}
-        {{- parent() -}}
+    {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
+    {% if form.vars.contaoWidget.color_picker|default(false) %}
+        {% set attr = attr|merge({'data-contao--color-picker-target': 'input'}) %}
+    {% endif %}
+    {{- parent() -}}
+    {% if form.vars.contaoWidget.color_picker|default(false) %}<div data-contao--color-picker-target="button"></div>{% endif %}
 {%- endblock form_widget_simple %}
 
 {% block textarea_widget -%}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_textarea')|trim}) %}
+    {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
+    {# Like Contao 5.7+, a textarea without rich text editor grows with its content (contao--textarea-autogrow).
+       Unlike Contao the rows are kept, so the textarea stays usable if the controller is missing. #}
+    {% if form.vars.contaoWidget.autogrow|default(false) and not form.vars.rte|default(false) %}
+        {% set attr = attr|merge({'data-controller': (attr['data-controller']|default('') ~ ' contao--textarea-autogrow')|trim}) %}
+    {% endif %}
     {{- parent() -}}
-    {{ form.vars.rte|raw }}
+    {{ form.vars.rte|default('')|raw }}
 {%- endblock textarea_widget %}
 
+{# Like eval.chosen: contao--choices since Contao 5.5, the MooTools class tl_chosen before #}
 {% block choice_widget_collapsed -%}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_select')|trim}) %}
+    {% set chosen = form.vars.contaoWidget.chosen|default(false) %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_select' ~ (chosen == 'legacy' ? ' tl_chosen' : ''))|trim}) %}
+    {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
+    {% if chosen == 'stimulus' %}<div class="tl_select_wrapper" data-controller="contao--choices">{% endif %}
     {{- parent() -}}
+    {% if chosen == 'stimulus' %}</div>{% endif %}
 {%- endblock choice_widget_collapsed %}
+
+{# "Select all" of a checkbox list: contao--check-all since Contao 5.7, Backend.toggleCheckboxGroup() before #}
+{% block choice_widget_expanded -%}
+    {% set check_all = multiple ? form.vars.contaoWidget.check_all|default(false) : false %}
+    {% if check_all %}
+        <fieldset id="ctrl_{{ id }}" class="tl_checkbox_container"{% if check_all == 'stimulus' %} data-controller="contao--check-all"{% endif %}>
+            <span>
+                <input type="checkbox" id="check_all_{{ id }}" class="tl_checkbox"
+                    {%- if check_all == 'stimulus' %} data-action="focus->contao--scroll-offset#store contao--check-all#toggleAll"
+                    {%- else %} onclick="Backend.toggleCheckboxGroup(this, 'ctrl_{{ id }}')"{% endif %}>
+                <label for="check_all_{{ id }}" class="check-all"><em>{{ 'MSC.selectAll'|trans({}, 'contao_default') }}</em></label>
+            </span>
+            {% for child in form %}
+                {% set child_attr = child.vars.attr %}
+                {% if check_all == 'stimulus' %}
+                    {% set child_attr = child_attr|merge({'data-action': 'contao--check-all#toggleInput', 'data-contao--check-all-target': 'input'}) %}
+                {% endif %}
+                {{- form_widget(child, {attr: child_attr, translation_domain: choice_translation_domain}) -}}
+            {% endfor %}
+        </fieldset>
+    {% else %}
+        {{- parent() -}}
+    {% endif %}
+{%- endblock choice_widget_expanded %}
 
 {% block fieldset_widget %}
     {% set id = 'pal_' ~ form.vars.id %}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_box')|trim}) %}
+    {# A toggleable fieldset uses the contao--toggle-fieldset controller (Contao 5.3+) #}
+    {% if form.vars.toggleable %}
+        {% set attr = attr|merge({
+            'data-controller': 'contao--toggle-fieldset',
+            'data-contao--toggle-fieldset-id-value': form.vars.id,
+            'data-contao--toggle-fieldset-table-value': form.vars.root_id,
+            'data-contao--toggle-fieldset-collapsed-class': 'collapsed',
+        }) %}
+    {% endif %}
     <fieldset {{ block('widget_container_attributes') }}>
         {% set id = form.vars.id %}
         {% if legend is defined and legend is not empty %}
-            <legend{% if form.vars.toggleable %} onclick="AjaxRequest.toggleFieldset(this,'{{ form.vars.id }}','{{ form.vars.root_id }}')"{% endif %}>{{ legend | trans({}, translation_domain) }}</legend>
+            {% if form.vars.toggleable %}
+                <legend><button type="button" data-action="contao--toggle-fieldset#toggle">{{ legend | trans({}, translation_domain) }}</button></legend>
+            {% else %}
+                <legend>{{ legend | trans({}, translation_domain) }}</legend>
+            {% endif %}
         {% endif %}
         {{ form_widget(form) }}
 
@@ -56,6 +113,7 @@
 
 {% block checkbox_widget %}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_checkbox')|trim}) %}
+    {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
     <div class="tl_checkbox_single_container">
     {{- parent() -}} {{- form_label(form) -}}
     </div>

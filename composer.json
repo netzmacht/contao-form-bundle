@@ -21,6 +21,7 @@
   },
   "require": {
     "php": "^8.2",
+    "composer-runtime-api": "^2.0",
     "beberlei/assert": "^3.0",
     "contao/core-bundle": "^5.3",
     "netzmacht/contao-toolkit": "^4.0",

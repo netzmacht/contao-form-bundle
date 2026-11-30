@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper;
 
+use Netzmacht\ContaoFormBundle\Form\DcaForm\Context;
+use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetTypeBuilder;
 use Override;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -57,5 +59,22 @@ final class TextWidgetMapper extends AbstractWidgetMapper
         }
 
         return parent::getTypeClass($name, $config);
+    }
+
+    /** {@inheritDoc} */
+    #[Override]
+    public function getOptions(
+        string $name,
+        array $config,
+        Context $context,
+        WidgetTypeBuilder $fieldTypeBuilder,
+        callable $next,
+    ): array {
+        $options = parent::getOptions($name, $config, $context, $fieldTypeBuilder, $next);
+
+        // Color picker like eval.colorpicker of the Contao backend
+        $options['contaoWidget']['color_picker'] = (bool) ($config['eval']['colorpicker'] ?? false);
+
+        return $options;
     }
 }

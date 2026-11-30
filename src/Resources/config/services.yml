@@ -17,10 +17,15 @@ services:
     tags:
       - { name: form.type, alias: contao_fieldset }
 
+  netzmacht.contao_form.backend_features:
+    class: Netzmacht\ContaoFormBundle\Form\BackendFeatures
+    factory: ['Netzmacht\ContaoFormBundle\Form\BackendFeatures', 'fromInstalledVersions']
+
   netzmacht.contao_form.extension.widget_class:
     class: Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension
     arguments:
       - '@netzmacht.contao_toolkit.routing.scope_matcher'
+      - '@netzmacht.contao_form.backend_features'
     tags:
       - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\FormType }
 

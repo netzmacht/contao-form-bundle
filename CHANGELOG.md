@@ -11,6 +11,21 @@
    `rgxp => 'google+'` are now passed to the `addCustomRegexp` hook
  - `DcaFormType` requires `Netzmacht\Contao\Toolkit\Dca\DcaManager` instead of the toolkit `Manager`
 
+### Added
+
+ - The backend form theme supports the dynamic features of the Contao backend. New keys of the option `contaoWidget`:
+   - `chosen`: searchable select menu like `eval.chosen` (`contao--choices` since Contao 5.5, class `tl_chosen` before)
+   - `check_all`: "select all" for an expanded multiple choice (`contao--check-all` since Contao 5.7,
+     `Backend.toggleCheckboxGroup()` before)
+   - `color_picker`: color picker like `eval.colorpicker` (`contao--color-picker`, Contao 5.5+ only)
+   - `autogrow`: a textarea without rich text editor grows with its content (`contao--textarea-autogrow`, Contao 5.7+,
+     enabled by default)
+ - Forms built from a DCA pass the features on where the widget supports them: `eval.chosen` of a select menu,
+   `eval.colorpicker` of a text field and `eval.autogrow` of a textarea. A list of checkboxes offers "select all" unless
+   its options are grouped, like in the Contao backend
+ - Every backend field stores the scroll position on focus (`contao--scroll-offset`), and a field with errors is the
+   scroll target after submitting
+
 ### Changed
 
  - The `Rgxp` constraint accepts named arguments, passing an options array is still supported
@@ -26,6 +41,15 @@
  - Use Contao's error messages for the `digit_*`, `friendly` and `fieldname` rgxp
  - Support values transformed by a form type (e.g. numbers of a `NumberType`, dates of a `DateType`) in the
    `RgxpValidator`
+
+### Changed (backend theme)
+
+ - Toggleable fieldsets use the `contao--toggle-fieldset` Stimulus controller instead of the deprecated
+   `AjaxRequest.toggleFieldset()`. The legend contains a button like in the Contao backend
+ - `WidgetClassExtension` requires `BackendFeatures`, which detects the installed Contao version (`contao/core-bundle`,
+   in the mono repository `contao/contao`). If the version is unknown, all features are enabled
+ - The frontend form theme no longer calls `AjaxRequest.toggleFieldset()`, the backend script is not available in the
+   frontend. The option `toggleable` only affects the backend theme
 
 ### Removed
 
