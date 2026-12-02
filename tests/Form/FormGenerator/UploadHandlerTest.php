@@ -65,6 +65,22 @@ final class UploadHandlerTest extends TestCase
         self::assertNull($result);
     }
 
+    public function testDoesNotOverwriteExistingFiles(): void
+    {
+        $handler = $this->createHandler();
+        $field   = $this->fieldModel(['doNotOverwrite' => '1']);
+
+        $paths = [];
+        for ($index = 0; $index < 3; $index++) {
+            $paths[] = $handler->handleFormField($field, $this->createUpload('document.pdf'))['path'] ?? null;
+        }
+
+        self::assertSame(
+            ['files/uploads/document.pdf', 'files/uploads/document__2.pdf', 'files/uploads/document__3.pdf'],
+            $paths,
+        );
+    }
+
     public function testLogsUploadToContaoFilesChannel(): void
     {
         $this->createHandler()->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));

@@ -227,7 +227,7 @@ final class UploadHandler
             $offset    = 1;
             $files     = preg_grep(
                 '/^' . preg_quote($baseName, '/') . '.*\.' . preg_quote($extension, '/') . '$/',
-                Folder::scan($uploadFolder),
+                Folder::scan($uploadFolder, true),
             );
 
             foreach ($files as $file) {

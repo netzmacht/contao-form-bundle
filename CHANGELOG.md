@@ -65,6 +65,8 @@
  - Options of DCA select, radio and checkbox fields are interpreted like Contao does: groups are kept, associative
    options use their keys as values, `reference` is applied and options with the same label are no longer lost. The
    choices are indexed by value and labelled by the `choice_label` option
+ - `UploadHandler` does not overwrite a file uploaded in the same request if `doNotOverwrite` is enabled. The cached
+   folder scan missed files stored before, so a third file with the same name overwrote the second one
 
 ### Changed (backend theme)
 
