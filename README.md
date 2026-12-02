@@ -56,6 +56,31 @@ pass the data container driver as callbacks might need them. Following types are
  - `text`
  - `textarea`
 
+### Custom mappers
+
+The fields of the form generator and of a data container are mapped to Symfony form types by mappers. To support
+another field type or to change how a field is mapped, implement
+`Netzmacht\ContaoFormBundle\Form\FormGenerator\FormFieldMapper` (form generator) or
+`Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetMapper` (DCA forms) in a service with autoconfiguration enabled.
+The service is registered automatically.
+
+The first mapper supporting a field is used. The mappers of this bundle have the priority `0`, give your mapper a
+higher priority to be checked before them:
+
+```php
+use Netzmacht\ContaoFormBundle\Form\FormGenerator\FormFieldMapper;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+
+#[AsTaggedItem(priority: 10)]
+final class MyTextFieldMapper implements FormFieldMapper
+{
+    // ...
+}
+```
+
+Without autoconfiguration, tag the service by `netzmacht.contao_form.form_generator.mapper` or
+`netzmacht.contao_form.dca_form.mapper` and pass the priority as attribute `priority` of the tag.
+
 ### Backend form theme
 
 This bundle also provides a form theme for the Contao backend. You can enable it in your twig template where the form is

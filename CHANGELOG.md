@@ -13,6 +13,9 @@
 
 ### Added
 
+ - Form generator and DCA mappers implementing `FormFieldMapper` or `WidgetMapper` are registered by autoconfiguration.
+   The first supporting mapper is used, the mappers of the bundle have the priority `0`, so a mapper with a higher
+   priority (e.g. `#[AsTaggedItem(priority: 10)]`) replaces them
  - Support multiple files of the form generator upload field (`multipleFiles`, Contao 5.7+). Every file is validated,
    `UploadHandler::handleForm()` returns a list of results for such a field
  - The upload field of the form generator is validated like Contao does it by the new `Upload` constraint: the file

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\DependencyInjection;
 
+use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetMapper;
+use Netzmacht\ContaoFormBundle\Form\FormGenerator\FormFieldMapper;
 use Override;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -26,5 +28,15 @@ final class NetzmachtContaoFormExtension extends Extension
         $loader->load('services.yml');
         $loader->load('form_generator.yml');
         $loader->load('dca_form.yml');
+
+        // Mappers of an application are registered by implementing the interface. The mappers are checked by their
+        // priority (#[AsTaggedItem(priority: 10)] or the priority of the tag), the first supporting one is used. The
+        // mappers of this bundle have the priority 0.
+        $container
+            ->registerForAutoconfiguration(FormFieldMapper::class)
+            ->addTag('netzmacht.contao_form.form_generator.mapper');
+        $container
+            ->registerForAutoconfiguration(WidgetMapper::class)
+            ->addTag('netzmacht.contao_form.dca_form.mapper');
     }
 }
