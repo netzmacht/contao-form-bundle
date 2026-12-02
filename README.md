@@ -30,11 +30,8 @@ $form = $formFactory->create(Netzmacht\ContaoFormBundle\Form\FormGeneratorType::
 
 ```
 
-Supported form fields: `altcha` (Contao 5.4+), `checkbox`, `explanation`, `fieldsetStart`/`fieldsetStop`, `hidden`, `html`, `password`,
+Supported form fields: `checkbox`, `explanation`, `fieldsetStart`/`fieldsetStop`, `hidden`, `html`, `password`,
 `radio`, `range`, `select`, `submit`, `text`, `textarea` and `upload`.
-
-The `altcha` field uses the Altcha service of Contao, which Contao marks as internal as there is no public API for it.
-A later Contao version might require an update of this bundle.
 
 Options:
 

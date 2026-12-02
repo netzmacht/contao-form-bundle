@@ -15,10 +15,6 @@
 
  - Accessibility of the form themes: a field refers to its help text and its error by `aria-describedby`, an invalid
    field is marked by `aria-invalid="true"`
- - Spam protection by Altcha (Contao 5.4+): the new `AltchaType` renders the Altcha widget like Contao and validates
-   the payload by Contao's Altcha service (constraint `Altcha`). The `altcha` form field of the form generator is
-   mapped to it. The services are only registered if Contao provides Altcha. Contao's Altcha service is internal as
-   there is no public API, a later Contao version might require an update
  - Support the DCA widgets `listWizard` and `keyValueWizard` by the new form types `ListWizardType` and
    `KeyValueWizardType`. The data uses the format of Contao, empty entries are removed (for the key value wizard rows
    without key unless `allowEmptyKeys` is set) and a serialized value of a record is deserialized. The backend form

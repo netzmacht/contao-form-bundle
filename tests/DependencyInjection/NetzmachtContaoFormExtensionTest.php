@@ -30,8 +30,6 @@ final class NetzmachtContaoFormExtensionTest extends TestCase
         self::assertSame(PrioritizedFormFieldMapper::class, $mappers[0]);
         self::assertContains('netzmacht.contao_form.form_generator.mapper.text', $mappers);
         self::assertContains('netzmacht.contao_form.form_generator.mapper.range', $mappers);
-        // Altcha is available in the installed Contao version
-        self::assertContains('netzmacht.contao_form.form_generator.mapper.altcha', $mappers);
     }
 
     public function testWidgetMapperOfTheApplicationIsUsedBeforeTheBuiltInMappers(): void

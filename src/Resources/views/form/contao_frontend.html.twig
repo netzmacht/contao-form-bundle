@@ -45,8 +45,6 @@
             {%- set contao_type = 'upload' -%}
         {%- elseif prefix == 'html' -%}
             {%- set contao_type = 'explanation' -%}
-        {%- elseif prefix == 'contao_altcha' -%}
-            {%- set contao_type = 'altcha' -%}
         {%- elseif prefix == 'choice' -%}
             {%- set contao_type = form.vars.expanded ? (form.vars.multiple ? 'checkbox' : 'radio') : 'select' -%}
         {%- endif -%}
