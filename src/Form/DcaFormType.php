@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Form;
 
+use Closure;
 use Netzmacht\Contao\Toolkit\Dca\DcaManager;
 use Netzmacht\Contao\Toolkit\Dca\Definition;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Context;
@@ -12,8 +13,11 @@ use Override;
 use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+use function array_key_exists;
 use function current;
 use function is_array;
 use function key;
@@ -71,6 +75,52 @@ final class DcaFormType extends AbstractType
         while (($formField = $next())) {
             $this->typeBuilder->build($formField[0], $formField[1], $context, $next, $builder);
         }
+
+        $defaults = $this->getDefaultValues($fields, $builder, $context);
+        if ($defaults === []) {
+            return;
+        }
+
+        // Like Contao for a new record, the default values are used if the form is created without data
+        $builder->addEventListener(
+            FormEvents::PRE_SET_DATA,
+            static function (FormEvent $event) use ($defaults): void {
+                if ($event->getData() !== null) {
+                    return;
+                }
+
+                $event->setData($defaults);
+            },
+        );
+    }
+
+    /**
+     * Get the default values of the fields added to the form. A closure is called with the data container driver.
+     *
+     * @param array<string,array<string,mixed>> $fields  The field configurations.
+     * @param FormBuilderInterface              $builder The form builder.
+     * @param Context                           $context The data container context.
+     *
+     * @return array<string,mixed>
+     */
+    private function getDefaultValues(array $fields, FormBuilderInterface $builder, Context $context): array
+    {
+        $defaults = [];
+
+        foreach ($fields as $name => $config) {
+            if (! array_key_exists('default', $config) || ! $builder->has($name)) {
+                continue;
+            }
+
+            $default = $config['default'];
+            if ($default instanceof Closure) {
+                $default = $default($context->getDriver());
+            }
+
+            $defaults[$name] = $default;
+        }
+
+        return $defaults;
     }
 
     /**

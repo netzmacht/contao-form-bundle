@@ -107,6 +107,61 @@ final class DcaFormTypeTest extends TestCase
         self::assertArrayNotHasKey('minlength', $form->get('name')->getConfig()->getOption('attr'));
     }
 
+    public function testDefaultValuesAreUsedWithoutData(): void
+    {
+        $form = $this->createForm(
+            [
+                'name'   => ['inputType' => 'text', 'default' => 'foo'],
+                'other'  => ['inputType' => 'text'],
+                'choice' => [
+                    'inputType' => 'select',
+                    'options'   => ['a', 'b', 'c'],
+                    'default'   => ['a', 'c'],
+                    'eval'      => ['multiple' => true],
+                ],
+            ],
+        );
+
+        self::assertSame('foo', $form->get('name')->getData());
+        self::assertNull($form->get('other')->getData());
+        self::assertSame(['a', 'c'], $form->get('choice')->getData());
+    }
+
+    public function testDefaultClosureIsCalled(): void
+    {
+        $form = $this->createForm(
+            [
+                'name' => [
+                    'inputType' => 'text',
+                    // The form is created without data container driver
+                    'default'   => static fn (mixed $driver): string => $driver === null ? 'bar' : 'unexpected',
+                ],
+            ],
+        );
+
+        self::assertSame('bar', $form->get('name')->getData());
+    }
+
+    public function testDefaultValuesAreNotUsedIfDataIsGiven(): void
+    {
+        $form = $this->createForm(['name' => ['inputType' => 'text', 'default' => 'foo']], null, null, ['name' => '']);
+
+        self::assertSame('', $form->get('name')->getData());
+    }
+
+    public function testDefaultValuesOfUnsupportedFieldsAreIgnored(): void
+    {
+        $form = $this->createForm(
+            [
+                'name'  => ['inputType' => 'text', 'default' => 'foo'],
+                'other' => ['inputType' => 'unknown', 'default' => 'x'],
+            ],
+            [],
+        );
+
+        self::assertArrayNotHasKey('other', (array) $form->getData());
+    }
+
     public function testOptionsCallbackKeepsGroups(): void
     {
         $form = $this->createForm(
@@ -237,9 +292,14 @@ final class DcaFormTypeTest extends TestCase
      * @param array<string,array<string,mixed>> $fields
      * @param array<string,mixed>|null          $options Form options. If null, all fields are passed.
      * @param (callable(mixed):mixed)|null      $format  Formats the value of an option.
+     * @param mixed                             $data    The data of the form.
      */
-    private function createForm(array $fields, array|null $options = null, callable|null $format = null): FormInterface
-    {
+    private function createForm(
+        array $fields,
+        array|null $options = null,
+        callable|null $format = null,
+        mixed $data = null,
+    ): FormInterface {
         $dca        = ['fields' => $fields];
         $definition = new Definition('tl_test', $dca);
         $formatter  = $this->createStub(Formatter::class);
@@ -277,7 +337,7 @@ final class DcaFormTypeTest extends TestCase
             ->getFormFactory()
             ->create(
                 DcaFormType::class,
-                null,
+                $data,
                 ['dataContainer' => 'tl_test'] + ($options ?? ['fields' => array_keys($fields)]),
             );
     }
