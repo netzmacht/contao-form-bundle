@@ -72,3 +72,10 @@ services:
       - '@contao.framework'
     tags:
       - 'validator.constraint_validator'
+
+  netzmacht.contao_form.upload_validator:
+    class: Netzmacht\ContaoFormBundle\Validator\Constraints\UploadValidator
+    arguments:
+      - '@translator'
+    tags:
+      - 'validator.constraint_validator'

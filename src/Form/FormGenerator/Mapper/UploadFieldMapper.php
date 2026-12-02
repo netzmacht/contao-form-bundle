@@ -8,6 +8,7 @@ use Assert\AssertionFailedException;
 use Contao\CoreBundle\Framework\Adapter;
 use Contao\FormFieldModel;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\FieldTypeBuilder;
+use Netzmacht\ContaoFormBundle\Validator\Constraints\Upload;
 use Override;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -64,6 +65,10 @@ final class UploadFieldMapper extends AbstractFieldMapper
         $options['constraints'][] = new File(
             maxSize: $this->getMaxSize($model),
             extensions: $this->getAllowedExtensions((string) $model->extensions),
+        );
+        $options['constraints'][] = new Upload(
+            maxImageWidth: (int) ($model->maxImageWidth ?: $this->configAdapter->__call('get', ['imageWidth'])),
+            maxImageHeight: (int) ($model->maxImageHeight ?: $this->configAdapter->__call('get', ['imageHeight'])),
         );
 
         return $options;

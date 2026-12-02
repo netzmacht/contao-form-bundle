@@ -21,9 +21,11 @@
   },
   "require": {
     "php": "^8.2",
+    "ext-zlib": "*",
     "composer-runtime-api": "^2.0",
     "beberlei/assert": "^3.0",
     "contao/core-bundle": "^5.3",
+    "enshrined/svg-sanitize": "^0.22",
     "netzmacht/contao-toolkit": "^4.0",
     "psr/log": "^1.0 || ^2.0 || ^3.0",
     "symfony/config": "^6.4 || ^7.4",

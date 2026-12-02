@@ -17,20 +17,30 @@ use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\TextFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGeneratorType;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\ModelFactory;
+use Netzmacht\ContaoFormBundle\Validator\Constraints\UploadValidator;
 use Override;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Form\Extension\HttpFoundation\HttpFoundationExtension;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\Validation;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
+use function file_get_contents;
 use function file_put_contents;
+use function gzdecode;
+use function gzencode;
+use function implode;
+use function pack;
 use function restore_error_handler;
 use function serialize;
 use function set_error_handler;
+use function str_repeat;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
@@ -99,6 +109,108 @@ final class FormGeneratorTypeTest extends TestCase
 
         self::assertFalse($form->isValid());
         self::assertCount(1, $form->get('file')->getErrors());
+    }
+
+    public function testUploadRejectsInvalidFileName(): void
+    {
+        $form = $this->createForm([['type' => 'upload', 'name' => 'file', 'extensions' => 'pdf']]);
+
+        $form->submit(['file' => $this->createUpload(str_repeat('a', 252) . '.pdf', "%PDF-1.4\n%%EOF\n")]);
+
+        self::assertSame(['ERR.filename'], $this->errorMessages($form, 'file'));
+    }
+
+    public function testUploadRejectsImageExceedingMaximumWidth(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'upload', 'name' => 'file', 'extensions' => 'png', 'maxImageWidth' => 100]],
+        );
+
+        $form->submit(['file' => $this->createUpload('image.png', $this->png(101, 50))]);
+
+        self::assertSame(['ERR.filewidth(image.png,100)'], $this->errorMessages($form, 'file'));
+    }
+
+    public function testUploadRejectsImageExceedingMaximumHeight(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'upload', 'name' => 'file', 'extensions' => 'png', 'maxImageHeight' => 100]],
+        );
+
+        $form->submit(['file' => $this->createUpload('image.png', $this->png(50, 101))]);
+
+        self::assertSame(['ERR.fileheight(image.png,100)'], $this->errorMessages($form, 'file'));
+    }
+
+    public function testUploadUsesMaximumImageSizeOfTheConfigByDefault(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'upload', 'name' => 'file', 'extensions' => 'png']],
+            [],
+            ['imageWidth' => 100],
+        );
+
+        $form->submit(['file' => $this->createUpload('image.png', $this->png(101, 50))]);
+
+        self::assertSame(['ERR.filewidth(image.png,100)'], $this->errorMessages($form, 'file'));
+    }
+
+    public function testUploadAcceptsImageWithinMaximumSize(): void
+    {
+        $form = $this->createForm(
+            [
+                [
+                    'type'           => 'upload',
+                    'name'           => 'file',
+                    'extensions'     => 'png',
+                    'maxImageWidth'  => 100,
+                    'maxImageHeight' => 100,
+                ],
+            ],
+        );
+
+        $form->submit(['file' => $this->createUpload('image.png', $this->png(100, 100))]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+    }
+
+    public function testUploadSanitizesSvg(): void
+    {
+        $form = $this->createForm([['type' => 'upload', 'name' => 'file', 'extensions' => 'svg']]);
+        $file = $this->createUpload(
+            'image.svg',
+            '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="1" height="1"/></svg>',
+        );
+
+        $form->submit(['file' => $file]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertStringNotContainsString('script', (string) file_get_contents($file->getPathname()));
+        self::assertStringContainsString('<rect', (string) file_get_contents($file->getPathname()));
+    }
+
+    public function testUploadSanitizesCompressedSvg(): void
+    {
+        $form = $this->createForm([['type' => 'upload', 'name' => 'file', 'extensions' => 'svgz']]);
+        $file = $this->createUpload(
+            'image.svgz',
+            (string) gzencode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect/></svg>'),
+        );
+
+        $form->submit(['file' => $file]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        $content = (string) gzdecode((string) file_get_contents($file->getPathname()));
+        self::assertStringNotContainsString('script', $content);
+    }
+
+    public function testUploadRejectsInvalidSvg(): void
+    {
+        $form = $this->createForm([['type' => 'upload', 'name' => 'file', 'extensions' => 'svg']]);
+
+        $form->submit(['file' => $this->createUpload('image.svg', 'no svg')]);
+
+        self::assertSame(['ERR.fileerror(Invalid SVG,image.svg)'], $this->errorMessages($form, 'file'));
     }
 
     public function testUnsupportedFieldsAreIgnoredByDefault(): void
@@ -179,8 +291,9 @@ final class FormGeneratorTypeTest extends TestCase
     /**
      * @param list<array<string,mixed>> $fields
      * @param array<string,mixed>       $options
+     * @param array<string,mixed>       $config  Values of the Contao config.
      */
-    private function createForm(array $fields, array $options = []): FormInterface
+    private function createForm(array $fields, array $options = [], array $config = []): FormInterface
     {
         $formModel   = ModelFactory::create(FormModel::class, ['id' => 1, 'method' => 'POST', 'attributes' => '']);
         $fieldModels = [];
@@ -199,7 +312,10 @@ final class FormGeneratorTypeTest extends TestCase
         );
 
         $configAdapter = $this->createStub(Adapter::class);
-        $configAdapter->method('__call')->willReturn(2048000);
+        $config       += ['maxFileSize' => 2048000, 'imageWidth' => 0, 'imageHeight' => 0];
+        $configAdapter->method('__call')->willReturnCallback(
+            static fn (mixed ...$call): mixed => $config[$call[1][0]] ?? null,
+        );
 
         $builder = new FieldTypeBuilder(
             [
@@ -210,8 +326,20 @@ final class FormGeneratorTypeTest extends TestCase
             ],
         );
 
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(
+            static fn (string $id, array $parameters = []): string => $parameters === []
+                ? $id
+                : $id . '(' . implode(',', $parameters) . ')',
+        );
+        $validator = Validation::createValidatorBuilder()
+            ->setConstraintValidatorFactory(
+                new ConstraintValidatorFactory([UploadValidator::class => new UploadValidator($translator)]),
+            )
+            ->getValidator();
+
         return Forms::createFormFactoryBuilder()
-            ->addExtension(new ValidatorExtension(Validation::createValidator()))
+            ->addExtension(new ValidatorExtension($validator))
             ->addExtension(new HttpFoundationExtension())
             ->addType(new FormGeneratorType($repositoryManager, $builder))
             ->getFormFactory()
@@ -225,5 +353,24 @@ final class FormGeneratorTypeTest extends TestCase
         $this->tempFiles[] = $path;
 
         return new UploadedFile($path, $clientName, null, null, true);
+    }
+
+    /** @return list<string> */
+    private function errorMessages(FormInterface $form, string $field): array
+    {
+        $messages = [];
+        foreach ($form->get($field)->getErrors() as $error) {
+            self::assertInstanceOf(FormError::class, $error);
+            $messages[] = $error->getMessage();
+        }
+
+        return $messages;
+    }
+
+    /** Creates the header of a PNG image, which is enough to determine its size. */
+    private function png(int $width, int $height): string
+    {
+        return "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('NN', $width, $height) . "\x08\x02\x00\x00\x00"
+            . pack('N', 0);
     }
 }

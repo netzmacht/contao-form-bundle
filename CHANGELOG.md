@@ -13,6 +13,9 @@
 
 ### Added
 
+ - The upload field of the form generator is validated like Contao does it by the new `Upload` constraint: the file
+   name has to be valid, images must not exceed the maximum image width and height of the form field (or the
+   `imageWidth` and `imageHeight` settings) and SVG files are sanitized by `enshrined/svg-sanitize`
  - The backend form theme supports the dynamic features of the Contao backend. New keys of the option `contaoWidget`:
    - `chosen`: searchable select menu like `eval.chosen` (`contao--choices` since Contao 5.5, class `tl_chosen` before)
    - `check_all`: "select all" for an expanded multiple choice (`contao--check-all` since Contao 5.7,
