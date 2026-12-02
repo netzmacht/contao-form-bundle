@@ -54,6 +54,9 @@
  - Only the first supporting mapper builds a field of a DCA form
  - Fields of a DCA form without a `sql` definition caused a warning if their value was `null`
  - `eval.minlength` of `0` adds no `minlength` attribute and constraint to a DCA form field
+ - Options of DCA select, radio and checkbox fields are interpreted like Contao does: groups are kept, associative
+   options use their keys as values, `reference` is applied and options with the same label are no longer lost. The
+   choices are indexed by value and labelled by the `choice_label` option
 
 ### Changed (backend theme)
 

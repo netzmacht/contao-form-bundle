@@ -21,11 +21,14 @@ use Netzmacht\ContaoFormBundle\Form\DcaFormType;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\Form\ChoiceList\View\ChoiceGroupView;
+use Symfony\Component\Form\ChoiceList\View\ChoiceView;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\Validator\Validation;
 
+use function array_filter;
 use function array_keys;
 
 final class DcaFormTypeTest extends TestCase
@@ -102,6 +105,132 @@ final class DcaFormTypeTest extends TestCase
         $form = $this->createForm(['name' => ['inputType' => 'text', 'eval' => ['minlength' => 0]]]);
 
         self::assertArrayNotHasKey('minlength', $form->get('name')->getConfig()->getOption('attr'));
+    }
+
+    public function testOptionsCallbackKeepsGroups(): void
+    {
+        $form = $this->createForm(
+            [
+                'choice' => [
+                    'inputType'        => 'select',
+                    'options_callback' => static fn (): array => [
+                        'Group' => ['a' => 'Alpha', 'b' => 'Beta'],
+                        'c'     => 'Gamma',
+                    ],
+                ],
+            ],
+        );
+
+        $choices = $form->createView()['choice']->vars['choices'];
+
+        self::assertInstanceOf(ChoiceGroupView::class, $choices['Group']);
+        self::assertSame(['a' => 'Alpha', 'b' => 'Beta'], $this->labels($choices['Group']->choices));
+        self::assertSame(
+            ['c' => 'Gamma'],
+            $this->labels(array_filter($choices, static fn (object $choice): bool => $choice instanceof ChoiceView)),
+        );
+    }
+
+    public function testOptionsCallbackKeepsChoicesWithSameLabel(): void
+    {
+        $form = $this->createForm(
+            [
+                'choice' => [
+                    'inputType'        => 'select',
+                    'options_callback' => static fn (): array => ['a' => 'Same', 'b' => 'Same'],
+                ],
+            ],
+        );
+
+        self::assertSame(
+            ['a' => 'Same', 'b' => 'Same'],
+            $this->labels($form->createView()['choice']->vars['choices']),
+        );
+    }
+
+    public function testAssociativeOptionsUseKeysAsValues(): void
+    {
+        $form = $this->createForm(
+            ['choice' => ['inputType' => 'select', 'options' => ['a' => 'Alpha', 'b' => 'Beta']]],
+        );
+
+        self::assertSame(
+            ['a' => 'Alpha', 'b' => 'Beta'],
+            $this->labels($form->createView()['choice']->vars['choices']),
+        );
+    }
+
+    public function testOptionsListIsAssociativeIfConfigured(): void
+    {
+        $form = $this->createForm(
+            [
+                'choice' => [
+                    'inputType' => 'select',
+                    'options'   => [0 => 'Nein', 1 => 'Ja'],
+                    'eval'      => ['isAssociative' => true],
+                ],
+            ],
+        );
+
+        self::assertSame(
+            ['0' => 'Nein', '1' => 'Ja'],
+            $this->labels($form->createView()['choice']->vars['choices']),
+        );
+    }
+
+    public function testOptionsListUsesEntriesAsValuesIfNotAssociative(): void
+    {
+        $form = $this->createForm(
+            ['choice' => ['inputType' => 'select', 'options' => [0 => 'Nein', 1 => 'Ja']]],
+        );
+
+        self::assertSame(
+            ['Nein' => 'Nein', 'Ja' => 'Ja'],
+            $this->labels($form->createView()['choice']->vars['choices']),
+        );
+    }
+
+    public function testOptionsListUsesFormattedLabels(): void
+    {
+        $form = $this->createForm(
+            ['choice' => ['inputType' => 'select', 'options' => ['a', 'b']]],
+            null,
+            static fn (mixed $value): mixed => 'Label ' . $value,
+        );
+
+        self::assertSame(
+            ['a' => 'Label a', 'b' => 'Label b'],
+            $this->labels($form->createView()['choice']->vars['choices']),
+        );
+    }
+
+    public function testOptionsGroupsAreKept(): void
+    {
+        $form = $this->createForm(
+            ['choice' => ['inputType' => 'select', 'options' => ['Group' => ['a', 'b'], 'c']]],
+        );
+
+        $choices = $form->createView()['choice']->vars['choices'];
+
+        self::assertInstanceOf(ChoiceGroupView::class, $choices['Group']);
+        self::assertSame(['a' => 'a', 'b' => 'b'], $this->labels($choices['Group']->choices));
+    }
+
+    /**
+     * @param array<array-key,mixed> $choices
+     *
+     * @return array<string,string>
+     */
+    private function labels(array $choices): array
+    {
+        $labels = [];
+        foreach ($choices as $choice) {
+            self::assertInstanceOf(ChoiceView::class, $choice);
+            self::assertIsString($choice->label);
+            $labels[$choice->value] = $choice->label;
+        }
+
+        return $labels;
     }
 
     /**
