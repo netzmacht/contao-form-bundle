@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Netzmacht\ContaoFormBundle\Tests\Form\FormGenerator;
+
+use Contao\CoreBundle\Framework\Adapter;
+use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Security\Authentication\Token\TokenChecker;
+use Contao\FilesModel;
+use Contao\FormFieldModel;
+use Netzmacht\Contao\Toolkit\Data\Model\ContaoRepository;
+use Netzmacht\Contao\Toolkit\Data\Model\RepositoryManager;
+use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper;
+use Netzmacht\ContaoFormBundle\Form\FormGenerator\UploadHandler;
+use Netzmacht\ContaoFormBundle\Tests\Fixtures\ModelFactory;
+use Netzmacht\ContaoFormBundle\Tests\Fixtures\TestLogger;
+use Override;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+use function file_put_contents;
+use function is_file;
+use function mkdir;
+use function sys_get_temp_dir;
+use function tempnam;
+use function uniqid;
+
+final class UploadHandlerTest extends TestCase
+{
+    private string $projectDir = '';
+
+    private TestLogger $logger;
+
+    #[Override]
+    protected function setUp(): void
+    {
+        $this->logger     = new TestLogger();
+        $this->projectDir = sys_get_temp_dir() . '/' . uniqid('upload-handler-', true);
+        mkdir($this->projectDir . '/files/uploads', 0777, true);
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->projectDir);
+    }
+
+    public function testStoresFileInUploadFolder(): void
+    {
+        $result = $this->createHandler()->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));
+
+        self::assertSame(['path' => 'files/uploads/document.pdf', 'model' => null], $result);
+        self::assertTrue(is_file($this->projectDir . '/files/uploads/document.pdf'));
+    }
+
+    public function testDoesNotStoreFileIfDisabled(): void
+    {
+        $result = $this->createHandler()->handleFormField(
+            $this->fieldModel(['storeFile' => '']),
+            $this->createUpload('document.pdf'),
+        );
+
+        self::assertNull($result);
+    }
+
+    public function testLogsUploadToContaoFilesChannel(): void
+    {
+        $this->createHandler()->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));
+
+        self::assertSame([['info', 'File "files/uploads/document.pdf" has been uploaded', []]], $this->logger->logs);
+    }
+
+    /** @param array<string,mixed> $row */
+    private function fieldModel(array $row = []): FormFieldModel
+    {
+        return ModelFactory::create(
+            FormFieldModel::class,
+            $row + ['id' => 1, 'type' => 'upload', 'name' => 'file', 'storeFile' => '1', 'uploadFolder' => 'uuid'],
+        );
+    }
+
+    private function createHandler(): UploadHandler
+    {
+        $filesRepository = $this->createStub(ContaoRepository::class);
+        $filesRepository->method('__call')->willReturnCallback(
+            static fn (string $method): FilesModel|null => $method === 'findByUuid'
+                ? ModelFactory::create(FilesModel::class, ['path' => 'files/uploads'])
+                : null,
+        );
+
+        $repositoryManager = $this->createStub(RepositoryManager::class);
+        $repositoryManager->method('getRepository')->willReturn($filesRepository);
+
+        $dbafs = $this->createStub(Adapter::class);
+        $dbafs->method('__call')->willReturn(false);
+
+        $framework = $this->createStub(ContaoFramework::class);
+        $framework->method('getAdapter')->willReturn($dbafs);
+
+        return new UploadHandler(
+            $repositoryManager,
+            new UploadFieldMapper($this->createStub(Adapter::class)),
+            new Filesystem(),
+            $framework,
+            $this->logger,
+            $this->projectDir,
+            $this->createStub(TokenChecker::class),
+        );
+    }
+
+    private function createUpload(string $clientName): UploadedFile
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'upload');
+        file_put_contents($path, "%PDF-1.4\n%%EOF\n");
+
+        return new UploadedFile($path, $clientName, null, null, true);
+    }
+}

@@ -19,8 +19,9 @@ services:
       - '@netzmacht.contao_form.form_generator.mapper.upload'
       - '@filesystem'
       - '@contao.framework'
-      - '@monolog.logger'
+      - '@monolog.logger.contao.files'
       - '%kernel.project_dir%'
+      - '@contao.security.token_checker'
 
   netzmacht.contao_form.form_generator.mapper.checkbox:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\CheckboxFieldMapper

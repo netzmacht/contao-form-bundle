@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Netzmacht\ContaoFormBundle\Form\FormGenerator;
 
 use Contao\CoreBundle\Framework\ContaoFramework;
-use Contao\CoreBundle\Monolog\ContaoContext;
 use Contao\CoreBundle\Security\Authentication\Token\TokenChecker;
 use Contao\Dbafs;
 use Contao\FilesModel;
@@ -46,7 +45,7 @@ final class UploadHandler
      * @param UploadFieldMapper $uploadFieldMapper Upload field mapper.
      * @param Filesystem        $filesystem        Filesystem.
      * @param ContaoFramework   $framework         Contao framework.
-     * @param LoggerInterface   $logger            Logger.
+     * @param LoggerInterface   $logger            Logger of the Contao channel contao.files.
      * @param string            $projectDir        Project root dir.
      */
     public function __construct(
@@ -113,10 +112,7 @@ final class UploadHandler
             $dbafs->__call('updateFolderHashes', [$uploadFolderPath]);
         }
 
-        $this->logger->info(
-            sprintf('File "%s" has been uploaded', $filePath),
-            ['contao' => new ContaoContext(__METHOD__, 'files')],
-        );
+        $this->logger->info(sprintf('File "%s" has been uploaded', $filePath));
 
         return [
             'path'  => $filePath,

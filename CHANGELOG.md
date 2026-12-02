@@ -31,6 +31,8 @@
  - The `Rgxp` constraint accepts named arguments, passing an options array is still supported
  - Use named arguments for the `Length` constraint
  - The fields of the `FieldsetType` option `fields` pass their options by the key `options`
+ - `UploadHandler` logs to the Contao channel `contao.files` (service `monolog.logger.contao.files`) like Contao's
+   upload field instead of passing a `ContaoContext`. The token checker is injected by the service definition
 
 ### Deprecated
 
