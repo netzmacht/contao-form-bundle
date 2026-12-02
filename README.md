@@ -14,6 +14,8 @@ Features
  - Provides a HtmlType to add plain html to a form
  - Provides a backend form theme
  - Adds option for the widget allowing to define `class`, `fe_class`, `be_class` css attributes
+
+Requirements: Contao 5.7 or 6, PHP 8.3+, `netzmacht/contao-toolkit` 4.1 or 5.
  
 ### Form generator
 
@@ -138,6 +140,9 @@ $builder
 Be aware that the **Contao input sanitizing is bypassed by default**. If you need the data filtered, especially when 
 using it in legacy context (f.e. Contao templates) you can filter the data by using the provided input filter
 `Netzmacht\ContaoFormBundle\Filter\ContaoInputFilter` which is provided as service `netzmacht.contao_form.input_filter`.
+
+The filter behaves like the installed Contao version: Contao 5 encodes the input, Contao 6 stores the raw input and
+only sanitizes the HTML of fields allowing HTML.
 
 ### Upload handler
 

@@ -39,7 +39,7 @@ services:
   netzmacht.contao_form.extension.widget_class:
     class: Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension
     arguments:
-      - '@netzmacht.contao_toolkit.routing.scope_matcher'
+      - '@contao.routing.scope_matcher'
       - '@netzmacht.contao_form.backend_features'
     tags:
       - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\FormType }
@@ -48,14 +48,14 @@ services:
     class: Netzmacht\ContaoFormBundle\Form\Extension\RichTextExtension
     arguments:
       - '@contao.picker.builder'
-      - '@netzmacht.contao_toolkit.routing.scope_matcher'
+      - '@contao.routing.scope_matcher'
     tags:
       - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\TextareaType }
 
   netzmacht.contao_form.extension.contao_request_token:
     class: Netzmacht\ContaoFormBundle\Form\Extension\ContaoRequestTokenExtension
     arguments:
-      - '@netzmacht.contao_toolkit.routing.scope_matcher'
+      - '@contao.routing.scope_matcher'
       - '@request_stack'
     tags:
       - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\FormType }
@@ -70,7 +70,8 @@ services:
     arguments:
       - '@netzmacht.contao_toolkit.contao.input_adapter'
       - '@netzmacht.contao_toolkit.contao.config_adapter'
-      - '@netzmacht.contao_toolkit.routing.scope_matcher'
+      - '@contao.routing.scope_matcher'
+      - '@netzmacht.contao_form.backend_features'
 
   netzmacht.contao_form.twig.extension:
     class: Netzmacht\ContaoFormBundle\Twig\TwigExtension

@@ -10,6 +10,7 @@ use Contao\Widget;
 use DateTimeImmutable;
 use Netzmacht\Contao\Toolkit\Callback\Invoker;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\TestWidget;
+use Netzmacht\ContaoFormBundle\Tests\Fixtures\UsesContaoContainer;
 use Netzmacht\ContaoFormBundle\Validator\Constraints\Rgxp;
 use Netzmacht\ContaoFormBundle\Validator\Constraints\RgxpValidator;
 use Override;
@@ -26,6 +27,8 @@ use function vsprintf;
 /** @SuppressWarnings(PHPMD.Superglobals) */
 final class RgxpValidatorTest extends TestCase
 {
+    use UsesContaoContainer;
+
     private const string LABEL = 'My field';
 
     /** @var array<string,mixed> */
@@ -34,6 +37,8 @@ final class RgxpValidatorTest extends TestCase
     #[Override]
     protected function setUp(): void
     {
+        $this->setUpContaoContainer();
+
         foreach (['TL_CONFIG', 'TL_LANG', 'TL_HOOKS'] as $key) {
             $this->backup[$key] = $GLOBALS[$key] ?? null;
         }

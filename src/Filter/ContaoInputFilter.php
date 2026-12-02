@@ -6,9 +6,17 @@ namespace Netzmacht\ContaoFormBundle\Filter;
 
 use Contao\Config;
 use Contao\CoreBundle\Framework\Adapter;
+use Contao\CoreBundle\Routing\ScopeMatcher;
 use Contao\Input;
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
+use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 
+/**
+ * Filters the submitted data like Contao filters the input of a widget.
+ *
+ * Contao 5 encodes the input: special chars are encoded unless decodeEntities is set and tags are stripped unless
+ * allowHtml is set. Contao 6 stores the raw input and only sanitizes the HTML of fields allowing HTML, the options
+ * decodeEntities and useRawRequestData do not exist anymore.
+ */
 final class ContaoInputFilter
 {
     /**
@@ -28,22 +36,33 @@ final class ContaoInputFilter
     /**
      * Request scope matcher.
      */
-    private RequestScopeMatcher $scopeMatcher;
+    private ScopeMatcher $scopeMatcher;
 
     /**
-     * @param Adapter<Input>      $inputAdapter  The input adapter.
-     * @param Adapter<Config>     $configAdapter The config adapter.
-     * @param RequestScopeMatcher $scopeMatcher  Scope matcher.
+     * Whether Contao encodes the user input (Contao 5).
      */
-    public function __construct(Adapter $inputAdapter, Adapter $configAdapter, RequestScopeMatcher $scopeMatcher)
-    {
+    private bool $inputEncoding;
+
+    /**
+     * @param Adapter<Input>       $inputAdapter  The input adapter.
+     * @param Adapter<Config>      $configAdapter The config adapter.
+     * @param ScopeMatcher         $scopeMatcher  Scope matcher.
+     * @param BackendFeatures|null $features      Features of the installed Contao version, detected if not given.
+     */
+    public function __construct(
+        Adapter $inputAdapter,
+        Adapter $configAdapter,
+        ScopeMatcher $scopeMatcher,
+        BackendFeatures|null $features = null,
+    ) {
         $this->inputAdapter  = $inputAdapter;
         $this->scopeMatcher  = $scopeMatcher;
         $this->configAdapter = $configAdapter;
+        $this->inputEncoding = ($features ?? BackendFeatures::fromInstalledVersions())->inputEncoding();
     }
 
     /**
-     * Filter to get raw data.
+     * Filter to get raw data. Contao 6 does not filter the raw data at all.
      *
      * @param mixed $data Given data.
      *
@@ -51,6 +70,10 @@ final class ContaoInputFilter
      */
     public function filterRaw($data)
     {
+        if (! $this->inputEncoding) {
+            return $data;
+        }
+
         $data = $this->inputAdapter->__call('preserveBasicEntities', [$data]);
         $data = $this->inputAdapter->__call('xssClean', [$data, true]);
 
@@ -64,14 +87,21 @@ final class ContaoInputFilter
     /**
      * Filter the given data.
      *
+     * With Contao 6 the data is only filtered if HTML is allowed: the tags which are not allowed are stripped and in
+     * the frontend the insert tags are encoded. Otherwise the data is returned unchanged.
+     *
      * @param mixed $data           The data.
-     * @param bool  $decodeEntities If true entities will be encoded.
+     * @param bool  $decodeEntities If true entities will be encoded. Ignored by Contao 6.
      * @param bool  $allowHtml      Allow html.
      *
      * @return mixed
      */
     public function filter($data, bool $decodeEntities = false, bool $allowHtml = false)
     {
+        if (! $this->inputEncoding) {
+            return $allowHtml ? $this->sanitizeHtml($data) : $data;
+        }
+
         $data = $this->inputAdapter->__call('decodeEntities', [$data]);
         $data = $this->inputAdapter->__call('xssClean', [$data, true]);
         $data = $this->inputAdapter->__call('stripTags', [$data, $this->getAllowedTags($allowHtml)]);
@@ -79,6 +109,31 @@ final class ContaoInputFilter
         if (! $decodeEntities) {
             $data = $this->inputAdapter->__call('encodeSpecialChars', [$data]);
         }
+
+        if (! $this->scopeMatcher->isBackendRequest()) {
+            return $this->inputAdapter->__call('encodeInsertTags', [$data]);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Sanitize the HTML like Contao 6 does for a field allowing HTML.
+     *
+     * @param mixed $data The data.
+     *
+     * @return mixed
+     */
+    private function sanitizeHtml($data)
+    {
+        $data = $this->inputAdapter->__call(
+            'stripTags',
+            [
+                $data,
+                (string) $this->configAdapter->__call('get', ['allowedTags']),
+                (string) $this->configAdapter->__call('get', ['allowedAttributes']),
+            ],
+        );
 
         if (! $this->scopeMatcher->isBackendRequest()) {
             return $this->inputAdapter->__call('encodeInsertTags', [$data]);

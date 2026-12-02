@@ -20,6 +20,8 @@ use function version_compare;
  *  - contao--row-wizard (list and key value wizards): Contao 5.6
  *  - contao--check-all (select all of a checkbox list) and contao--textarea-autogrow: Contao 5.7
  *
+ * It also tells whether the installed version encodes the user input, which Contao 6 does not anymore.
+ *
  * If the version is unknown, e.g. a branch without alias, all features are enabled. Without the controller the markup
  * is just dead, apart from the "select all" checkbox which then does nothing.
  */
@@ -81,6 +83,14 @@ final readonly class BackendFeatures
     public function rowWizard(): bool
     {
         return $this->isAtLeast('5.6');
+    }
+
+    /**
+     * Whether Contao encodes the user input. Contao 6 stores the raw input and only sanitizes fields allowing HTML.
+     */
+    public function inputEncoding(): bool
+    {
+        return ! $this->isAtLeast('6.0');
     }
 
     private function isAtLeast(string $version): bool

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Form\Extension;
 
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
+use Contao\CoreBundle\Routing\ScopeMatcher;
 use Netzmacht\ContaoFormBundle\Form\ContaoRequestTokenType;
 use Override;
 use Symfony\Component\Form\AbstractTypeExtension;
@@ -22,11 +22,11 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 final class ContaoRequestTokenExtension extends AbstractTypeExtension
 {
     /**
-     * @param RequestScopeMatcher $requestTokenMatcher Request scope matcher.
-     * @param RequestStack        $requestStack        Request stack.
+     * @param ScopeMatcher $requestTokenMatcher Request scope matcher.
+     * @param RequestStack $requestStack        Request stack.
      */
     public function __construct(
-        private readonly RequestScopeMatcher $requestTokenMatcher,
+        private readonly ScopeMatcher $requestTokenMatcher,
         private readonly RequestStack $requestStack,
     ) {
     }

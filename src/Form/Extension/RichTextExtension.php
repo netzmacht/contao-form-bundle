@@ -7,7 +7,7 @@ namespace Netzmacht\ContaoFormBundle\Form\Extension;
 use Contao\Backend;
 use Contao\BackendTemplate;
 use Contao\CoreBundle\Picker\PickerBuilderInterface;
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
+use Contao\CoreBundle\Routing\ScopeMatcher;
 use Override;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -18,6 +18,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use function array_pad;
 use function explode;
 use function implode;
+use function is_callable;
 
 /**
  * Class RichTextExtension enables RTE support in Contao backend scope
@@ -26,11 +27,11 @@ final class RichTextExtension extends AbstractTypeExtension
 {
     /**
      * @param PickerBuilderInterface $pickerBuilder Picker builder.
-     * @param RequestScopeMatcher    $scopeMatcher  Scope matcher.
+     * @param ScopeMatcher           $scopeMatcher  Scope matcher.
      */
     public function __construct(
         private readonly PickerBuilderInterface $pickerBuilder,
-        private readonly RequestScopeMatcher $scopeMatcher,
+        private readonly ScopeMatcher $scopeMatcher,
     ) {
     }
 
@@ -63,15 +64,38 @@ final class RichTextExtension extends AbstractTypeExtension
                 'fileBrowserTypes' => implode(' ', $fileBrowserTypes),
                 'source'           => $options['rte_source'],
                 'readonly'         => (bool) ($view->vars['attr']['readonly'] ?? false),
-                'theme'            => Backend::getTheme(),
                 'enableAce'        => $GLOBALS['TL_CONFIG']['useCE'] ?? false,
                 'aceType'          => Backend::getAceType($type),
-                'enableTinyMce'    => $GLOBALS['TL_CONFIG']['useRTE'] ?? false,
-                'tinyMceLanguage'  => Backend::getTinyMceLanguage(),
-            ],
+            ] + $this->getRichTextEditorData(),
         );
 
         $view->vars['rte'] = $template->parse();
+    }
+
+    /**
+     * Get the data of the rich text editor like Contao: HugeRTE since Contao 6, TinyMCE and the backend theme before.
+     *
+     * @return array<string,mixed>
+     *
+     * @SuppressWarnings(PHPMD.Superglobals)
+     */
+    private function getRichTextEditorData(): array
+    {
+        $enabled = $GLOBALS['TL_CONFIG']['useRTE'] ?? false;
+
+        $hugeRteLanguage = [Backend::class, 'getHugeRteLanguage'];
+        if (is_callable($hugeRteLanguage)) {
+            return ['enableHugeRte' => $enabled, 'hugeRteLanguage' => $hugeRteLanguage()];
+        }
+
+        $tinyMceLanguage = [Backend::class, 'getTinyMceLanguage'];
+        $theme           = [Backend::class, 'getTheme'];
+
+        return [
+            'theme'           => is_callable($theme) ? $theme() : null,
+            'enableTinyMce'   => $enabled,
+            'tinyMceLanguage' => is_callable($tinyMceLanguage) ? $tinyMceLanguage() : null,
+        ];
     }
 
     #[Override]

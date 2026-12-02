@@ -6,7 +6,7 @@ namespace Netzmacht\ContaoFormBundle\Tests\Fixtures;
 
 use Contao\CoreBundle\Framework\Adapter;
 use Contao\CoreBundle\Framework\ContaoFramework;
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
+use Contao\CoreBundle\Routing\ScopeMatcher;
 use Netzmacht\Contao\Toolkit\Security\Csrf\CsrfTokenProvider;
 use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\Extension\ToggleableFieldsetExtension;
@@ -49,7 +49,7 @@ trait RendersForms
         array|null $submit = null,
         string $contaoVersion = '5.7.0.0',
     ): string {
-        $scopeMatcher = $this->createStub(RequestScopeMatcher::class);
+        $scopeMatcher = $this->createStub(ScopeMatcher::class);
         $scopeMatcher->method('isBackendRequest')->willReturn($theme === 'contao_backend.html.twig');
         $scopeMatcher->method('isFrontendRequest')->willReturn($theme !== 'contao_backend.html.twig');
 

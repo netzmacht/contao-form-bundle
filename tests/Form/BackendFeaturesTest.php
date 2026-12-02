@@ -59,6 +59,21 @@ final class BackendFeaturesTest extends TestCase
         self::assertSame($rowWizard, (new BackendFeatures($version))->rowWizard());
     }
 
+    /** @return iterable<string, array{string|null, bool}> */
+    public static function inputEncodingVersions(): iterable
+    {
+        yield 'Contao 5.7' => ['5.7.17.0', true];
+        yield 'Contao 6.0' => ['6.0.0.0', false];
+        yield 'Contao 6.0 dev' => ['6.0.9999999.9999999-dev', false];
+        yield 'unknown version' => [null, false];
+    }
+
+    #[DataProvider('inputEncodingVersions')]
+    public function testInputIsEncodedBeforeContao6(string|null $version, bool $inputEncoding): void
+    {
+        self::assertSame($inputEncoding, (new BackendFeatures($version))->inputEncoding());
+    }
+
     public function testReadsTheInstalledContaoVersion(): void
     {
         $version = (string) InstalledVersions::getVersion('contao/core-bundle');

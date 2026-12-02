@@ -20,6 +20,7 @@ use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\TextFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGeneratorType;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\ModelFactory;
+use Netzmacht\ContaoFormBundle\Tests\Fixtures\UsesContaoContainer;
 use Netzmacht\ContaoFormBundle\Validator\Constraints\UploadValidator;
 use Override;
 use PHPUnit\Framework\TestCase;
@@ -54,8 +55,16 @@ use const E_USER_DEPRECATED;
 
 final class FormGeneratorTypeTest extends TestCase
 {
+    use UsesContaoContainer;
+
     /** @var list<string> */
     private array $tempFiles = [];
+
+    #[Override]
+    protected function setUp(): void
+    {
+        $this->setUpContaoContainer();
+    }
 
     #[Override]
     protected function tearDown(): void

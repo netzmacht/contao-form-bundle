@@ -17,6 +17,7 @@ use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\UploadHandler;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\ModelFactory;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\TestLogger;
+use Netzmacht\ContaoFormBundle\Tests\Fixtures\UsesContaoContainer;
 use Override;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -32,11 +33,15 @@ use function uniqid;
 
 final class UploadHandlerTest extends TestCase
 {
+    use UsesContaoContainer;
+
     private string $projectDir = '';
 
     #[Override]
     protected function setUp(): void
     {
+        $this->setUpContaoContainer();
+
         $this->projectDir = sys_get_temp_dir() . '/' . uniqid('upload-handler-', true);
         mkdir($this->projectDir . '/files/uploads', 0777, true);
     }

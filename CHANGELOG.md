@@ -4,15 +4,22 @@
 
 ### Breaking changes
 
- - Drop support for Contao 4.13, Contao `^5.3` is required
- - Drop support for `netzmacht/contao-toolkit` 3, `^4.0` is required
- - Drop support for Symfony 5.4, Symfony `^6.4 || ^7.4` is required
+ - Drop support for Contao 4.13 and Contao < 5.7, Contao `^5.7 || ^6.0` is required
+ - Drop support for `netzmacht/contao-toolkit` 3 and 4.0, `^4.1 || ^5.0` is required
+ - Drop support for PHP 8.2 and Symfony 5.4, PHP `^8.3` and Symfony `^7.4 || ^8.0` (as required by Contao) are
+   required
+ - `ContaoInputFilter`, `WidgetClassExtension`, `RichTextExtension` and `ContaoRequestTokenExtension` require
+   Contao's `Contao\CoreBundle\Routing\ScopeMatcher` instead of the toolkit `RequestScopeMatcher`, which is removed
+   in toolkit 5
  - Remove the `google+` rgxp validation which is not available in Contao 5 anymore. Fields using
    `rgxp => 'google+'` are now passed to the `addCustomRegexp` hook
  - `DcaFormType` requires `Netzmacht\Contao\Toolkit\Dca\DcaManager` instead of the toolkit `Manager`
 
 ### Added
 
+ - Support Contao 6, Symfony 8 and `netzmacht/contao-toolkit` 5. With Contao 6 the `ContaoInputFilter` behaves like
+   Contao 6 does: the input is not encoded anymore, only the HTML of fields allowing HTML is sanitized
+   (`decodeEntities` and `useRawRequestData` are ignored). The rich text editor uses HugeRTE of Contao 6
  - Accessibility of the form themes: a field refers to its help text and its error by `aria-describedby`, an invalid
    field is marked by `aria-invalid="true"`
  - Support the DCA widgets `listWizard` and `keyValueWizard` by the new form types `ListWizardType` and

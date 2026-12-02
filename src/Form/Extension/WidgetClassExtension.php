@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Form\Extension;
 
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
+use Contao\CoreBundle\Routing\ScopeMatcher;
 use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Override;
 use Symfony\Component\Form\AbstractTypeExtension;
@@ -33,7 +33,7 @@ use function implode;
 final class WidgetClassExtension extends AbstractTypeExtension
 {
     public function __construct(
-        private readonly RequestScopeMatcher $scopeMatcher,
+        private readonly ScopeMatcher $scopeMatcher,
         private readonly BackendFeatures $features,
     ) {
     }
@@ -73,7 +73,7 @@ final class WidgetClassExtension extends AbstractTypeExtension
     #[Override]
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefault(
+        $resolver->setOptions(
             'contaoWidget',
             static function (OptionsResolver $widgetResolver): void {
                 $widgetResolver->setDefaults(

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Tests\Form\Extension;
 
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
+use Contao\CoreBundle\Routing\ScopeMatcher;
 use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use PHPUnit\Framework\TestCase;
@@ -99,7 +99,7 @@ final class WidgetClassExtensionTest extends TestCase
 
     private function formFactory(string $contaoVersion): FormFactoryInterface
     {
-        $scopeMatcher = $this->createStub(RequestScopeMatcher::class);
+        $scopeMatcher = $this->createStub(ScopeMatcher::class);
         $scopeMatcher->method('isBackendRequest')->willReturn(true);
 
         return Forms::createFormFactoryBuilder()

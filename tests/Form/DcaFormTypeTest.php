@@ -6,12 +6,12 @@ namespace Netzmacht\ContaoFormBundle\Tests\Form;
 
 use Contao\CoreBundle\Framework\Adapter;
 use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Routing\ScopeMatcher;
 use Contao\Widget;
 use Netzmacht\Contao\Toolkit\Callback\Invoker;
 use Netzmacht\Contao\Toolkit\Dca\DcaManager;
 use Netzmacht\Contao\Toolkit\Dca\Definition;
 use Netzmacht\Contao\Toolkit\Dca\Formatter\Formatter;
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
 use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\CheckboxWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\InputUnitWidgetMapper;
@@ -42,7 +42,6 @@ use function str_repeat;
 final class DcaFormTypeTest extends TestCase
 {
     private const array INPUT_UNIT = ['inputType' => 'inputUnit', 'options' => ['px', 'em']];
-
 
     public function testMandatoryFieldRejectsEmptyValue(): void
     {
@@ -525,7 +524,7 @@ final class DcaFormTypeTest extends TestCase
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addType(new DcaFormType($dcaManager, $builder))
             ->addTypeExtension(
-                new WidgetClassExtension($this->createStub(RequestScopeMatcher::class), new BackendFeatures(null)),
+                new WidgetClassExtension($this->createStub(ScopeMatcher::class), new BackendFeatures(null)),
             )
             ->getFormFactory()
             ->create(
