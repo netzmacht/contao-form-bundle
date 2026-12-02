@@ -30,6 +30,16 @@ $form = $formFactory->create(Netzmacht\ContaoFormBundle\Form\FormGeneratorType::
 
 ```
 
+Supported form fields: `checkbox`, `explanation`, `fieldsetStart`/`fieldsetStop`, `hidden`, `html`, `password`,
+`radio`, `range`, `select`, `submit`, `text`, `textarea` and `upload`.
+
+Options:
+
+ - `formId` (required): The ID of the form
+ - `ignore`: Types of form fields which are not added to the form
+ - `ignoreUnsupported` (default `true`): Unsupported form fields are skipped. Pass `false` to get an exception
+   instead
+
 ### DCA forms
 
 If you want to create forms based on the data container arrays - you can do it. The extension ships a DcaFormType.
@@ -128,5 +138,5 @@ Roadmap
 Known limitations
 -----------------
 
- - Unsupported form fields are just ignored (form generator) 
+ - Unsupported form fields are ignored by default (form generator), see the option `ignoreUnsupported`
  - Submit buttons with images are not supported.
