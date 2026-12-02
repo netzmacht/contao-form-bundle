@@ -49,6 +49,8 @@
    constraint, the mime type of the file is not checked
  - The option `ignoreUnsupported: false` of the `FormGeneratorType` throws an exception for an unsupported form field,
    including the fields of a fieldset. The option was not evaluated so far
+ - `DcaFormType` can be used without the option `fields` again, so all fields or the fields filtered by `callback`
+   are used. A field given by `fields` which is not defined in the data container throws a meaningful exception
 
 ### Changed (backend theme)
 

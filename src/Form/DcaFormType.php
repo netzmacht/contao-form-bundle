@@ -9,13 +9,16 @@ use Netzmacht\Contao\Toolkit\Dca\Definition;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Context;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetTypeBuilder;
 use Override;
+use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 use function current;
+use function is_array;
 use function key;
 use function next;
+use function sprintf;
 
 final class DcaFormType extends AbstractType
 {
@@ -42,7 +45,8 @@ final class DcaFormType extends AbstractType
                     'callback'  => null,
                 ],
             )
-            ->setAllowedTypes('fields', 'array');
+            ->setAllowedTypes('fields', ['string[]', 'null'])
+            ->setAllowedTypes('callback', ['callable', 'null']);
     }
 
     /** {@inheritDoc} */
@@ -76,6 +80,8 @@ final class DcaFormType extends AbstractType
      * @param array<string,mixed> $options    The given options.
      *
      * @return array<string,mixed>
+     *
+     * @throws RuntimeException When a given field is not defined in the data container.
      */
     private function getFieldConfigs(Definition $definition, array $options): array
     {
@@ -83,7 +89,14 @@ final class DcaFormType extends AbstractType
             $fields = [];
 
             foreach ($options['fields'] as $name) {
-                $fields[$name] = $definition->get(['fields', $name]);
+                $config = $definition->get(['fields', $name]);
+                if (! is_array($config)) {
+                    throw new RuntimeException(
+                        sprintf('Field "%s" is not defined in data container "%s"', $name, $definition->getName()),
+                    );
+                }
+
+                $fields[$name] = $config;
             }
 
             return $fields;

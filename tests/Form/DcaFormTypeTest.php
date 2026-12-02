@@ -20,6 +20,7 @@ use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetTypeBuilder;
 use Netzmacht\ContaoFormBundle\Form\DcaFormType;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
@@ -56,6 +57,34 @@ final class DcaFormTypeTest extends TestCase
         $form->submit(['name' => '']);
 
         self::assertTrue($form->isValid());
+    }
+
+    public function testAllFieldsAreUsedWithoutFieldsOption(): void
+    {
+        $form = $this->createForm(
+            ['first' => ['inputType' => 'text'], 'second' => ['inputType' => 'text']],
+            [],
+        );
+
+        self::assertSame(['first', 'second'], array_keys($form->all()));
+    }
+
+    public function testCallbackFiltersFields(): void
+    {
+        $form = $this->createForm(
+            ['first' => ['inputType' => 'text'], 'second' => ['inputType' => 'text']],
+            ['callback' => static fn (array $config, string $name): array|null => $name === 'second' ? $config : null],
+        );
+
+        self::assertSame(['second'], array_keys($form->all()));
+    }
+
+    public function testUnknownFieldThrows(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Field "missing" is not defined in data container "tl_test"');
+
+        $this->createForm(['name' => ['inputType' => 'text']], ['fields' => ['missing']]);
     }
 
     /**
