@@ -14,11 +14,14 @@ use Netzmacht\Contao\Toolkit\Dca\Formatter\Formatter;
 use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
 use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\CheckboxWidgetMapper;
+use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\InputUnitWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\SelectWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\TextWidgetMapper;
+use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\TrblWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetTypeBuilder;
 use Netzmacht\ContaoFormBundle\Form\DcaFormType;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
+use Netzmacht\ContaoFormBundle\Form\InputUnitType;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Form\ChoiceList\View\ChoiceGroupView;
@@ -30,9 +33,15 @@ use Symfony\Component\Validator\Validation;
 
 use function array_filter;
 use function array_keys;
+use function serialize;
+use function str_repeat;
 
 final class DcaFormTypeTest extends TestCase
 {
+    private const array INPUT_UNIT = ['inputType' => 'inputUnit', 'options' => ['px', 'em']];
+
+    private const array TRBL = ['inputType' => 'trbl', 'options' => ['px', 'em']];
+
     public function testMandatoryFieldRejectsEmptyValue(): void
     {
         $form = $this->createForm(['name' => ['inputType' => 'text', 'eval' => ['mandatory' => true]]]);
@@ -160,6 +169,107 @@ final class DcaFormTypeTest extends TestCase
         );
 
         self::assertArrayNotHasKey('other', (array) $form->getData());
+    }
+
+    public function testInputUnitIsMappedToInputUnitTypeWithUnits(): void
+    {
+        $form = $this->createForm(['size' => self::INPUT_UNIT]);
+
+        $field = $form->get('size');
+        self::assertInstanceOf(InputUnitType::class, $field->getConfig()->getType()->getInnerType());
+        self::assertSame(
+            ['px' => 'px', 'em' => 'em'],
+            $field->get('unit')->getConfig()->getOption('choices'),
+        );
+    }
+
+    public function testInputUnitDeserializesRecordValue(): void
+    {
+        $form = $this->createForm(
+            ['size' => self::INPUT_UNIT],
+            null,
+            null,
+            ['size' => serialize(['value' => '10', 'unit' => 'em'])],
+        );
+
+        self::assertSame('10', $form->get('size')->get('value')->getData());
+        self::assertSame('em', $form->get('size')->get('unit')->getData());
+    }
+
+    public function testInputUnitSubmitsValueAndUnit(): void
+    {
+        $form = $this->createForm(['size' => self::INPUT_UNIT]);
+
+        $form->submit(['size' => ['value' => '20', 'unit' => 'em']]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(['value' => '20', 'unit' => 'em'], $form->get('size')->getData());
+    }
+
+    public function testMandatoryInputUnitRejectsEmptyValue(): void
+    {
+        $form = $this->createForm(['size' => ['eval' => ['mandatory' => true]] + self::INPUT_UNIT]);
+
+        $form->submit(['size' => ['value' => '', 'unit' => 'px']]);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('size')->getErrors());
+    }
+
+    public function testInputUnitValidatesMaxlengthOfTheValue(): void
+    {
+        $form = $this->createForm(['size' => ['eval' => ['maxlength' => 3]] + self::INPUT_UNIT]);
+
+        $form->submit(['size' => ['value' => str_repeat('1', 4), 'unit' => 'px']]);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('size')->getErrors());
+        self::assertSame('3', (string) $form->get('size')->get('value')->getConfig()->getOption('attr')['maxlength']);
+    }
+
+    public function testInputUnitRejectsUnknownUnit(): void
+    {
+        $form = $this->createForm(['size' => self::INPUT_UNIT]);
+
+        $form->submit(['size' => ['value' => '20', 'unit' => 'pt']]);
+
+        self::assertFalse($form->isValid());
+    }
+
+    public function testTrblSubmitsAllSidesAndUnit(): void
+    {
+        $form = $this->createForm(['margin' => self::TRBL]);
+
+        $form->submit(['margin' => ['top' => '1', 'right' => '2', 'bottom' => '3', 'left' => '4', 'unit' => 'em']]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(
+            ['top' => '1', 'right' => '2', 'bottom' => '3', 'left' => '4', 'unit' => 'em'],
+            $form->get('margin')->getData(),
+        );
+    }
+
+    public function testTrblDeserializesRecordValue(): void
+    {
+        $form = $this->createForm(
+            ['margin' => self::TRBL],
+            null,
+            null,
+            ['margin' => serialize(['top' => '1', 'right' => '', 'bottom' => '3', 'left' => '', 'unit' => 'em'])],
+        );
+
+        self::assertSame('3', $form->get('margin')->get('bottom')->getData());
+        self::assertSame('em', $form->get('margin')->get('unit')->getData());
+    }
+
+    public function testMandatoryTrblRequiresEverySide(): void
+    {
+        $form = $this->createForm(['margin' => ['eval' => ['mandatory' => true]] + self::TRBL]);
+
+        $form->submit(['margin' => ['top' => '1', 'right' => '2', 'bottom' => '', 'left' => '4', 'unit' => 'em']]);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('margin')->getErrors());
     }
 
     public function testOptionsCallbackKeepsGroups(): void
@@ -325,6 +435,8 @@ final class DcaFormTypeTest extends TestCase
                 new CheckboxWidgetMapper($framework),
                 new SelectWidgetMapper($framework, $invoker),
                 new TextWidgetMapper($framework),
+                new InputUnitWidgetMapper($framework, $invoker),
+                new TrblWidgetMapper($framework, $invoker),
             ],
         );
 

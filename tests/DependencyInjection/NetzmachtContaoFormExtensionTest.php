@@ -38,6 +38,8 @@ final class NetzmachtContaoFormExtensionTest extends TestCase
 
         self::assertSame(PrioritizedWidgetMapper::class, $mappers[0]);
         self::assertContains('netzmacht.contao_form.dca_form.mapper.text', $mappers);
+        self::assertContains('netzmacht.contao_form.dca_form.mapper.input_unit', $mappers);
+        self::assertContains('netzmacht.contao_form.dca_form.mapper.trbl', $mappers);
     }
 
     /**

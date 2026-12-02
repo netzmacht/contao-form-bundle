@@ -59,12 +59,14 @@ $form = $formFactory->create(
 **Warning** The support for dca forms is experimental and might have some unforseen issues. It's highly recommended to 
 pass the data container driver as callbacks might need them. Following types are supported so far:
 
- - `checkbox`
+ - `checkbox`, `checkboxWizard`
+ - `inputUnit`
  - `password`
  - `radio`
  - `select`
  - `text`
  - `textarea`
+ - `trbl`
 
 ### Custom mappers
 

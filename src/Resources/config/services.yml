@@ -17,6 +17,16 @@ services:
     tags:
       - { name: form.type, alias: contao_fieldset }
 
+  netzmacht.contao_form.form_type.input_unit:
+    class: Netzmacht\ContaoFormBundle\Form\InputUnitType
+    tags:
+      - { name: form.type }
+
+  netzmacht.contao_form.form_type.trbl:
+    class: Netzmacht\ContaoFormBundle\Form\TrblType
+    tags:
+      - { name: form.type }
+
   netzmacht.contao_form.backend_features:
     class: Netzmacht\ContaoFormBundle\Form\BackendFeatures
     factory: ['Netzmacht\ContaoFormBundle\Form\BackendFeatures', 'fromInstalledVersions']

@@ -85,6 +85,42 @@
     {% endif %}
 {%- endblock choice_widget_expanded %}
 
+{# A value with a unit like the inputUnit widget of Contao #}
+{% block contao_input_unit_widget -%}
+    {{- form_widget(form.value) }} {{ form_widget(form.unit) -}}
+{%- endblock contao_input_unit_widget %}
+
+{# Values for top, right, bottom and left with a unit like the trbl widget of Contao #}
+{% block contao_trbl_widget -%}
+    {{- form_widget(form.top) }} {{ form_widget(form.right) }} {{ form_widget(form.bottom) }} {{ form_widget(form.left) }} {{ form_widget(form.unit) -}}
+{%- endblock contao_trbl_widget %}
+
+{% block contao_text_unit_widget -%}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_text_unit')|trim}) %}
+    {{- block('contao_plain_text_widget') -}}
+{%- endblock contao_text_unit_widget %}
+
+{% block contao_text_trbl_widget -%}
+    {% set attr = attr|merge({class: ('tl_text_trbl ' ~ attr.class|default(''))|trim}) %}
+    {{- block('contao_plain_text_widget') -}}
+{%- endblock contao_text_trbl_widget %}
+
+{# A text input without the class tl_text of the text fields #}
+{% block contao_plain_text_widget -%}
+    {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
+    <input type="text" {{ block('widget_attributes') }}{% if value is not empty %} value="{{ value }}"{% endif %}>
+{%- endblock contao_plain_text_widget %}
+
+{# The unit select menu of the inputUnit and trbl widgets #}
+{% block contao_select_unit_widget -%}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_select_unit')|trim}) %}
+    {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
+    <select {{ block('widget_attributes') }}>
+        {%- set options = choices -%}
+        {{- block('choice_widget_options') -}}
+    </select>
+{%- endblock contao_select_unit_widget %}
+
 {% block fieldset_widget %}
     {% set id = 'pal_' ~ form.vars.id %}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_box')|trim}) %}

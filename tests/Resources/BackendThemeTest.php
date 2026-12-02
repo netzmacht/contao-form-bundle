@@ -9,6 +9,8 @@ use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\Extension\ToggleableFieldsetExtension;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use Netzmacht\ContaoFormBundle\Form\FieldsetType;
+use Netzmacht\ContaoFormBundle\Form\InputUnitType;
+use Netzmacht\ContaoFormBundle\Form\TrblType;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
@@ -38,6 +40,36 @@ final class BackendThemeTest extends TestCase
 
         self::assertSame(1, substr_count($html, '<p class="tl_help tl_tip">'));
         self::assertStringContainsString('<p class="tl_help tl_tip">Enter your name</p>', $html);
+    }
+
+    public function testRendersInputUnitLikeContao(): void
+    {
+        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add('size', InputUnitType::class, ['units' => ['px' => 'px', 'em' => 'em']]);
+        });
+
+        self::assertMatchesRegularExpression(
+            '/<input type="text"[^>]* name="form\\[size]\\[value]"[^>]* class="tl_text_unit"/',
+            $html,
+        );
+        self::assertMatchesRegularExpression(
+            '/<select[^>]* name="form\\[size]\\[unit]"[^>]* class="tl_select_unit"/',
+            $html,
+        );
+        self::assertStringNotContainsString('tl_text"', $html);
+    }
+
+    public function testRendersTrblLikeContao(): void
+    {
+        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add('margin', TrblType::class, ['units' => ['px' => 'px']]);
+        });
+
+        foreach (['top', 'right', 'bottom', 'left'] as $side) {
+            self::assertStringContainsString('class="tl_text_trbl trbl_' . $side . '"', $html);
+        }
+
+        self::assertStringContainsString('class="tl_select_unit"', $html);
     }
 
     public function testRendersChoicesControllerForChosenSelect(): void
