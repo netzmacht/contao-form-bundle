@@ -31,7 +31,7 @@
 
 {# Widgets #}
 
-{# Every field stores the scroll position on focus, Contao restores it after submitting (contao--scroll-offset, 5.3+) #}
+{# Every field stores the scroll position on focus, Contao restores it after submitting (contao--scroll-offset) #}
 
 {% block form_widget_simple -%}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_text')|trim}) %}
@@ -46,8 +46,7 @@
 {% block textarea_widget -%}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_textarea')|trim}) %}
     {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
-    {# Like Contao 5.7+, a textarea without rich text editor grows with its content (contao--textarea-autogrow).
-       Unlike Contao the rows are kept, so the textarea stays usable if the controller is missing. #}
+    {# Like Contao, a textarea without rich text editor grows with its content (contao--textarea-autogrow) #}
     {% if form.vars.contaoWidget.autogrow|default(false) and not form.vars.rte|default(false) %}
         {% set attr = attr|merge({'data-controller': (attr['data-controller']|default('') ~ ' contao--textarea-autogrow')|trim}) %}
     {% endif %}
@@ -55,32 +54,27 @@
     {{ form.vars.rte|default('')|raw }}
 {%- endblock textarea_widget %}
 
-{# Like eval.chosen: contao--choices since Contao 5.5, the MooTools class tl_chosen before #}
+{# Like eval.chosen: the select menu is enhanced by the contao--choices controller #}
 {% block choice_widget_collapsed -%}
     {% set chosen = form.vars.contaoWidget.chosen|default(false) %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_select' ~ (chosen == 'legacy' ? ' tl_chosen' : ''))|trim}) %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_select')|trim}) %}
     {% set attr = attr|merge({'data-action': (attr['data-action']|default('') ~ ' focus->contao--scroll-offset#store')|trim}) %}
-    {% if chosen == 'stimulus' %}<div class="tl_select_wrapper" data-controller="contao--choices">{% endif %}
+    {% if chosen %}<div class="tl_select_wrapper" data-controller="contao--choices">{% endif %}
     {{- parent() -}}
-    {% if chosen == 'stimulus' %}</div>{% endif %}
+    {% if chosen %}</div>{% endif %}
 {%- endblock choice_widget_collapsed %}
 
-{# "Select all" of a checkbox list: contao--check-all since Contao 5.7, Backend.toggleCheckboxGroup() before #}
+{# "Select all" of a checkbox list by the contao--check-all controller #}
 {% block choice_widget_expanded -%}
     {% set check_all = multiple ? form.vars.contaoWidget.check_all|default(false) : false %}
     {% if check_all %}
-        <fieldset id="ctrl_{{ id }}" class="tl_checkbox_container"{% if check_all == 'stimulus' %} data-controller="contao--check-all"{% endif %}>
+        <fieldset id="ctrl_{{ id }}" class="tl_checkbox_container" data-controller="contao--check-all">
             <span>
-                <input type="checkbox" id="check_all_{{ id }}" class="tl_checkbox"
-                    {%- if check_all == 'stimulus' %} data-action="focus->contao--scroll-offset#store contao--check-all#toggleAll"
-                    {%- else %} onclick="Backend.toggleCheckboxGroup(this, 'ctrl_{{ id }}')"{% endif %}>
+                <input type="checkbox" id="check_all_{{ id }}" class="tl_checkbox" data-action="focus->contao--scroll-offset#store contao--check-all#toggleAll">
                 <label for="check_all_{{ id }}" class="check-all"><em>{{ 'MSC.selectAll'|trans({}, 'contao_default') }}</em></label>
             </span>
             {% for child in form %}
-                {% set child_attr = child.vars.attr %}
-                {% if check_all == 'stimulus' %}
-                    {% set child_attr = child_attr|merge({'data-action': 'contao--check-all#toggleInput', 'data-contao--check-all-target': 'input'}) %}
-                {% endif %}
+                {% set child_attr = child.vars.attr|merge({'data-action': 'contao--check-all#toggleInput', 'data-contao--check-all-target': 'input'}) %}
                 {{- form_widget(child, {attr: child_attr, translation_domain: choice_translation_domain}) -}}
             {% endfor %}
         </fieldset>
@@ -115,17 +109,14 @@
     </select>
 {%- endblock contao_select_unit_widget %}
 
-{# A list of texts like the listWizard widget of Contao. Since Contao 5.6 the entries are added, copied, deleted and
-   sorted by the contao--row-wizard controller, which needs at least one row. Older versions get an empty row to add
-   an entry per submit. #}
+{# A list of texts like the listWizard widget of Contao. The entries are added, copied, deleted and sorted by the
+   contao--row-wizard controller, which needs at least one row. #}
 {% block contao_list_wizard_widget -%}
-    {% set row_wizard = form.vars.contaoWidget.row_wizard|default(false) %}
-    <ul id="ctrl_{{ id }}" class="tl_listwizard"
-        {%- if row_wizard %} data-controller="contao--row-wizard contao--sortable" data-contao--row-wizard-name-value="{{ full_name }}" data-contao--sortable-handle-value=".drag-handle" data-contao--row-wizard-target="body"{% endif %}>
+    <ul id="ctrl_{{ id }}" class="tl_listwizard" data-controller="contao--row-wizard contao--sortable" data-contao--row-wizard-name-value="{{ full_name }}" data-contao--sortable-handle-value=".drag-handle" data-contao--row-wizard-target="body">
         {%- for entry in form %}
             {{- block('contao_list_wizard_item') -}}
         {% endfor -%}
-        {%- if not row_wizard or form|length == 0 -%}
+        {%- if form|length == 0 -%}
             {%- set entry = prototype -%}
             {%- set row -%}{{ block('contao_list_wizard_item') }}{%- endset -%}
             {{- row|replace({'__name__': form|length})|raw -}}
@@ -134,36 +125,29 @@
 {%- endblock contao_list_wizard_widget %}
 
 {% block contao_list_wizard_item -%}
-    {% if row_wizard %}
-        <li data-contao--row-wizard-target="row">
-            <button type="button" class="drag-handle" data-action="keydown->contao--sortable#move">{{ contao_form_backend_icon('drag.svg', 'MSC.move'|trans({}, 'contao_default')) }}</button>
-            {{ form_widget(entry) }}
-            {{ block('contao_row_wizard_controls') }}
-        </li>
-    {% else %}
-        <li>{{ form_widget(entry) }}</li>
-    {% endif %}
+    <li data-contao--row-wizard-target="row">
+        <button type="button" class="drag-handle" data-action="keydown->contao--sortable#move">{{ backend_icon('drag.svg', 'MSC.move'|trans({}, 'contao_default')) }}</button>
+        {{ form_widget(entry) }}
+        {{ block('contao_row_wizard_controls') }}
+    </li>
 {%- endblock contao_list_wizard_item %}
 
 {# Key value pairs like the keyValueWizard widget of Contao, see the list wizard #}
 {% block contao_key_value_wizard_widget -%}
-    {% set row_wizard = form.vars.contaoWidget.row_wizard|default(false) %}
-    <table id="ctrl_{{ id }}" class="tl_key_value_wizard"
-        {%- if row_wizard %} data-controller="contao--row-wizard" data-contao--row-wizard-name-value="{{ full_name }}"{% endif %}>
+    <table id="ctrl_{{ id }}" class="tl_key_value_wizard" data-controller="contao--row-wizard" data-contao--row-wizard-name-value="{{ full_name }}">
         <thead>
             <tr>
-                {% if row_wizard %}<th></th>{% endif %}
+                <th></th>
                 <th>{{ key_label|default('MSC.ow_key'|trans({}, 'contao_default')) }}</th>
                 <th>{{ value_label|default('MSC.ow_value'|trans({}, 'contao_default')) }}</th>
-                {% if row_wizard %}<th></th>{% endif %}
+                <th></th>
             </tr>
         </thead>
-        <tbody
-            {%- if row_wizard %} class="sortable" data-controller="contao--sortable" data-contao--sortable-handle-value=".drag-handle" data-action="contao--sortable:update->contao--row-wizard#updateSorting" data-contao--row-wizard-target="body"{% endif %}>
+        <tbody class="sortable" data-controller="contao--sortable" data-contao--sortable-handle-value=".drag-handle" data-action="contao--sortable:update->contao--row-wizard#updateSorting" data-contao--row-wizard-target="body">
             {%- for entry in form %}
                 {{- block('contao_key_value_wizard_item') -}}
             {% endfor -%}
-            {%- if not row_wizard or form|length == 0 -%}
+            {%- if form|length == 0 -%}
                 {%- set entry = prototype -%}
                 {%- set row -%}{{ block('contao_key_value_wizard_item') }}{%- endset -%}
                 {{- row|replace({'__name__': form|length})|raw -}}
@@ -173,27 +157,23 @@
 {%- endblock contao_key_value_wizard_widget %}
 
 {% block contao_key_value_wizard_item -%}
-    <tr{% if row_wizard %} data-contao--row-wizard-target="row"{% endif %}>
-        {% if row_wizard %}
-            <td><button type="button" class="drag-handle" data-action="keydown->contao--sortable#move">{{ contao_form_backend_icon('drag.svg', 'MSC.move'|trans({}, 'contao_default')) }}</button></td>
-        {% endif %}
+    <tr data-contao--row-wizard-target="row">
+        <td><button type="button" class="drag-handle" data-action="keydown->contao--sortable#move">{{ backend_icon('drag.svg', 'MSC.move'|trans({}, 'contao_default')) }}</button></td>
         <td>{{ form_widget(entry.key) }}</td>
         <td>{{ form_widget(entry.value) }}</td>
-        {% if row_wizard %}
-            <td class="tl_right">{{ block('contao_row_wizard_controls') }}</td>
-        {% endif %}
+        <td class="tl_right">{{ block('contao_row_wizard_controls') }}</td>
     </tr>
 {%- endblock contao_key_value_wizard_item %}
 
 {% block contao_row_wizard_controls -%}
-    <button type="button" data-action="contao--row-wizard#copy contao--scroll-offset#store">{{ contao_form_backend_icon('copy.svg', 'MSC.ow_copy'|trans({}, 'contao_default')) }}</button>
-    <button type="button" data-action="contao--row-wizard#delete contao--scroll-offset#store">{{ contao_form_backend_icon('delete.svg', 'MSC.ow_delete'|trans({}, 'contao_default')) }}</button>
+    <button type="button" data-action="contao--row-wizard#copy contao--scroll-offset#store">{{ backend_icon('copy.svg', 'MSC.ow_copy'|trans({}, 'contao_default')) }}</button>
+    <button type="button" data-action="contao--row-wizard#delete contao--scroll-offset#store">{{ backend_icon('delete.svg', 'MSC.ow_delete'|trans({}, 'contao_default')) }}</button>
 {%- endblock contao_row_wizard_controls %}
 
 {% block fieldset_widget %}
     {% set id = 'pal_' ~ form.vars.id %}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_box')|trim}) %}
-    {# A toggleable fieldset uses the contao--toggle-fieldset controller (Contao 5.3+) #}
+    {# A toggleable fieldset uses the contao--toggle-fieldset controller #}
     {% if form.vars.toggleable %}
         {% set attr = attr|merge({
             'data-controller': 'contao--toggle-fieldset',

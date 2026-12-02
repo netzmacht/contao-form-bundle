@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Tests\Filter;
 
+use Composer\InstalledVersions;
 use Contao\CoreBundle\Framework\Adapter;
 use Contao\CoreBundle\Routing\ScopeMatcher;
 use Netzmacht\ContaoFormBundle\Filter\ContaoInputFilter;
-use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use PHPUnit\Framework\TestCase;
+
+use function version_compare;
 
 final class ContaoInputFilterTest extends TestCase
 {
@@ -17,7 +19,7 @@ final class ContaoInputFilterTest extends TestCase
 
     public function testContao6ReturnsTheRawDataIfHtmlIsNotAllowed(): void
     {
-        $filter = $this->createFilter('6.0.0.0', false);
+        $filter = $this->createFilter(false, false);
 
         self::assertSame('<b>A & B</b>', $filter->filter('<b>A & B</b>'));
         self::assertSame('<b>A & B</b>', $filter->filter('<b>A & B</b>', true));
@@ -26,7 +28,7 @@ final class ContaoInputFilterTest extends TestCase
 
     public function testContao6ReturnsTheRawDataForPreservedTags(): void
     {
-        $filter = $this->createFilter('6.0.0.0', false);
+        $filter = $this->createFilter(false, false);
 
         self::assertSame('<script>x</script>', $filter->filterRaw('<script>x</script>'));
         self::assertSame([], $this->calls);
@@ -34,7 +36,7 @@ final class ContaoInputFilterTest extends TestCase
 
     public function testContao6SanitizesHtmlAndEncodesInsertTagsInTheFrontend(): void
     {
-        $filter = $this->createFilter('6.0.0.0', false);
+        $filter = $this->createFilter(false, false);
 
         self::assertSame('<b>x</b>|stripTags|encodeInsertTags', $filter->filter('<b>x</b>', false, true));
         self::assertSame(
@@ -48,14 +50,14 @@ final class ContaoInputFilterTest extends TestCase
 
     public function testContao6SanitizesHtmlWithoutEncodingInsertTagsInTheBackend(): void
     {
-        $filter = $this->createFilter('6.0.0.0', true);
+        $filter = $this->createFilter(false, true);
 
         self::assertSame('<b>x</b>|stripTags', $filter->filter('<b>x</b>', false, true));
     }
 
     public function testContao5EncodesTheInput(): void
     {
-        $filter = $this->createFilter('5.7.17.0', true);
+        $filter = $this->createFilter(true, true);
 
         self::assertSame(
             'x|decodeEntities|xssClean|stripTags|encodeSpecialChars',
@@ -66,7 +68,7 @@ final class ContaoInputFilterTest extends TestCase
 
     public function testContao5KeepsTheEntitiesDecodedIfRequested(): void
     {
-        $filter = $this->createFilter('5.7.17.0', true);
+        $filter = $this->createFilter(true, true);
 
         self::assertSame('x|decodeEntities|xssClean|stripTags', $filter->filter('x', true, true));
         self::assertSame(['stripTags', ['x|decodeEntities|xssClean', '<b>']], $this->calls[2]);
@@ -74,12 +76,24 @@ final class ContaoInputFilterTest extends TestCase
 
     public function testContao5FiltersPreservedTags(): void
     {
-        $filter = $this->createFilter('5.7.17.0', false);
+        $filter = $this->createFilter(true, false);
 
         self::assertSame('x|preserveBasicEntities|xssClean|encodeInsertTags', $filter->filterRaw('x'));
     }
 
-    private function createFilter(string $contaoVersion, bool $backend): ContaoInputFilter
+    public function testDetectsTheInputEncodingByTheInstalledContaoVersion(): void
+    {
+        $filter  = $this->createFilter(null, true);
+        $version = (string) InstalledVersions::getVersion('contao/core-bundle');
+
+        $expected = version_compare($version, '6.0', '<')
+            ? 'x|decodeEntities|xssClean|stripTags|encodeSpecialChars'
+            : 'x';
+
+        self::assertSame($expected, $filter->filter('x'));
+    }
+
+    private function createFilter(bool|null $inputEncoding, bool $backend): ContaoInputFilter
     {
         $this->calls = [];
 
@@ -109,7 +123,7 @@ final class ContaoInputFilterTest extends TestCase
             $inputAdapter,
             $configAdapter,
             $scopeMatcher,
-            new BackendFeatures($contaoVersion),
+            $inputEncoding,
         );
     }
 }

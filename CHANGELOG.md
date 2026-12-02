@@ -25,10 +25,7 @@
  - Support the DCA widgets `listWizard` and `keyValueWizard` by the new form types `ListWizardType` and
    `KeyValueWizardType`. The data uses the format of Contao, empty entries are removed (for the key value wizard rows
    without key unless `allowEmptyKeys` is set) and a serialized value of a record is deserialized. The backend form
-   theme uses the `contao--row-wizard` controller of Contao 5.6+ to add, copy, delete and sort the rows. Older
-   versions render an empty row to add an entry per submit
- - The Twig function `contao_form_backend_icon()` renders an icon of the backend theme in every supported Contao
-   version
+   theme uses the `contao--row-wizard` controller to add, copy, delete and sort the rows
  - Support the DCA widget `inputUnit` by the new form type `InputUnitType`. The data uses the format of Contao
    (`value`/`unit`), a serialized value of a record is deserialized. Like Contao, `mandatory`, `rgxp`, `minlength` and
    `maxlength` apply to the text field and the options are the units. The backend form theme renders it like Contao
@@ -40,20 +37,19 @@
  - Form generator and DCA mappers implementing `FormFieldMapper` or `WidgetMapper` are registered by autoconfiguration.
    The first supporting mapper is used, the mappers of the bundle have the priority `0`, so a mapper with a higher
    priority (e.g. `#[AsTaggedItem(priority: 10)]`) replaces them
- - Support multiple files of the form generator upload field (`multipleFiles`, Contao 5.7+). Every file is validated,
+ - Support multiple files of the form generator upload field (`multipleFiles`). Every file is validated,
    `UploadHandler::handleForm()` returns a list of results for such a field
  - The upload field of the form generator is validated like Contao does it by the new `Upload` constraint: the file
    name has to be valid, images must not exceed the maximum image width and height of the form field (or the
    `imageWidth` and `imageHeight` settings) and SVG files are sanitized by `enshrined/svg-sanitize` `^1.0`. Version
-   `0.22` is affected by security advisories, so Contao versions requiring it are not supported. Only Contao 5.3.52+
-   and 5.7.14+ can be installed, the branches 5.4 to 5.6 require `0.22`
+   `0.22` is affected by security advisories, so Contao versions requiring it are not supported. Only Contao 5.7.14+
+   can be installed
  - The backend form theme supports the dynamic features of the Contao backend. New keys of the option `contaoWidget`:
-   - `chosen`: searchable select menu like `eval.chosen` (`contao--choices` since Contao 5.5, class `tl_chosen` before)
-   - `check_all`: "select all" for an expanded multiple choice (`contao--check-all` since Contao 5.7,
-     `Backend.toggleCheckboxGroup()` before)
-   - `color_picker`: color picker like `eval.colorpicker` (`contao--color-picker`, Contao 5.5+ only)
-   - `autogrow`: a textarea without rich text editor grows with its content (`contao--textarea-autogrow`, Contao 5.7+,
-     enabled by default)
+   - `chosen`: searchable select menu like `eval.chosen` (`contao--choices`)
+   - `check_all`: "select all" for an expanded multiple choice (`contao--check-all`)
+   - `color_picker`: color picker like `eval.colorpicker` (`contao--color-picker`)
+   - `autogrow`: a textarea without rich text editor grows with its content (`contao--textarea-autogrow`, enabled by
+     default)
  - Forms built from a DCA pass the features on where the widget supports them: `eval.chosen` of a select menu,
    `eval.colorpicker` of a text field and `eval.autogrow` of a textarea. A list of checkboxes offers "select all" unless
    its options are grouped, like in the Contao backend
@@ -125,8 +121,6 @@
 
  - Toggleable fieldsets use the `contao--toggle-fieldset` Stimulus controller instead of the deprecated
    `AjaxRequest.toggleFieldset()`. The legend contains a button like in the Contao backend
- - `WidgetClassExtension` requires `BackendFeatures`, which detects the installed Contao version (`contao/core-bundle`,
-   in the mono repository `contao/contao`). If the version is unknown, all features are enabled
  - The frontend form theme no longer calls `AjaxRequest.toggleFieldset()`, the backend script is not available in the
    frontend. The option `toggleable` only affects the backend theme
 

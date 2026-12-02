@@ -12,7 +12,6 @@ use Netzmacht\Contao\Toolkit\Callback\Invoker;
 use Netzmacht\Contao\Toolkit\Dca\DcaManager;
 use Netzmacht\Contao\Toolkit\Dca\Definition;
 use Netzmacht\Contao\Toolkit\Dca\Formatter\Formatter;
-use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\CheckboxWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\InputUnitWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\KeyValueWizardWidgetMapper;
@@ -524,7 +523,7 @@ final class DcaFormTypeTest extends TestCase
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
             ->addType(new DcaFormType($dcaManager, $builder))
             ->addTypeExtension(
-                new WidgetClassExtension($this->createStub(ScopeMatcher::class), new BackendFeatures(null)),
+                new WidgetClassExtension($this->createStub(ScopeMatcher::class)),
             )
             ->getFormFactory()
             ->create(

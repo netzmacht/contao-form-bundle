@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Netzmacht\ContaoFormBundle\Form\Extension;
 
 use Contao\CoreBundle\Routing\ScopeMatcher;
-use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Override;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -26,16 +25,12 @@ use function implode;
  *  - color_picker: Add a color picker to a text field like eval.colorpicker of a DCA field
  *  - autogrow: Let a textarea grow with its content, enabled by default
  *
- * The backend form theme renders the dynamic features as Contao does. The view variables chosen and check_all are
- * "stimulus", "legacy" or false, color_picker and autogrow are false if the installed Contao version lacks them.
- * row_wizard tells whether the contao--row-wizard controller of the list and key value wizards is available.
+ * The backend form theme renders the dynamic features by the Stimulus controllers of Contao as Contao does.
  */
 final class WidgetClassExtension extends AbstractTypeExtension
 {
-    public function __construct(
-        private readonly ScopeMatcher $scopeMatcher,
-        private readonly BackendFeatures $features,
-    ) {
+    public function __construct(private readonly ScopeMatcher $scopeMatcher)
+    {
     }
 
     /** @inheritDoc */
@@ -46,9 +41,8 @@ final class WidgetClassExtension extends AbstractTypeExtension
          * @var array{class: string|null, be_class: string|null, fe_class: string|null, chosen: bool,
          *     check_all: bool, color_picker: bool, autogrow: bool} $widget
          */
-        $widget      = $options['contaoWidget'];
-        $classes     = [$widget['class']];
-        $colorPicker = $widget['color_picker'] && $this->features->colorPicker();
+        $widget  = $options['contaoWidget'];
+        $classes = [$widget['class']];
 
         if ($this->scopeMatcher->isBackendRequest()) {
             $classes[] = $widget['be_class'];
@@ -58,16 +52,15 @@ final class WidgetClassExtension extends AbstractTypeExtension
             $classes[] = $widget['fe_class'];
         }
 
-        if ($colorPicker) {
+        if ($widget['color_picker']) {
             $classes[] = 'wizard';
         }
 
         $view->vars['contaoWidget']['class']        = implode(' ', array_filter($classes));
-        $view->vars['contaoWidget']['chosen']       = $this->mode($widget['chosen'], $this->features->choices());
-        $view->vars['contaoWidget']['check_all']    = $this->mode($widget['check_all'], $this->features->checkAll());
-        $view->vars['contaoWidget']['color_picker'] = $colorPicker;
-        $view->vars['contaoWidget']['autogrow']     = $widget['autogrow'] && $this->features->textareaAutogrow();
-        $view->vars['contaoWidget']['row_wizard']   = $this->features->rowWizard();
+        $view->vars['contaoWidget']['chosen']       = $widget['chosen'];
+        $view->vars['contaoWidget']['check_all']    = $widget['check_all'];
+        $view->vars['contaoWidget']['color_picker'] = $widget['color_picker'];
+        $view->vars['contaoWidget']['autogrow']     = $widget['autogrow'];
     }
 
     #[Override]
@@ -100,15 +93,5 @@ final class WidgetClassExtension extends AbstractTypeExtension
     public static function getExtendedTypes(): iterable
     {
         return [FormType::class];
-    }
-
-    /** @return 'stimulus'|'legacy'|false */
-    private function mode(bool $enabled, bool $stimulus): string|false
-    {
-        if (! $enabled) {
-            return false;
-        }
-
-        return $stimulus ? 'stimulus' : 'legacy';
     }
 }

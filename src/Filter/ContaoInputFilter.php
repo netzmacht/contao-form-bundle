@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Filter;
 
+use Composer\InstalledVersions;
 use Contao\Config;
 use Contao\CoreBundle\Framework\Adapter;
 use Contao\CoreBundle\Routing\ScopeMatcher;
 use Contao\Input;
-use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
+
+use function is_numeric;
+use function version_compare;
 
 /**
  * Filters the submitted data like Contao filters the input of a widget.
@@ -44,21 +47,42 @@ final class ContaoInputFilter
     private bool $inputEncoding;
 
     /**
-     * @param Adapter<Input>       $inputAdapter  The input adapter.
-     * @param Adapter<Config>      $configAdapter The config adapter.
-     * @param ScopeMatcher         $scopeMatcher  Scope matcher.
-     * @param BackendFeatures|null $features      Features of the installed Contao version, detected if not given.
+     * @param Adapter<Input>  $inputAdapter  The input adapter.
+     * @param Adapter<Config> $configAdapter The config adapter.
+     * @param ScopeMatcher    $scopeMatcher  Scope matcher.
+     * @param bool|null       $inputEncoding Whether Contao encodes the input, detected by the installed
+     *                                       version if not given.
      */
     public function __construct(
         Adapter $inputAdapter,
         Adapter $configAdapter,
         ScopeMatcher $scopeMatcher,
-        BackendFeatures|null $features = null,
+        bool|null $inputEncoding = null,
     ) {
         $this->inputAdapter  = $inputAdapter;
         $this->scopeMatcher  = $scopeMatcher;
         $this->configAdapter = $configAdapter;
-        $this->inputEncoding = ($features ?? BackendFeatures::fromInstalledVersions())->inputEncoding();
+        $this->inputEncoding = $inputEncoding ?? self::detectInputEncoding();
+    }
+
+    /**
+     * Contao encodes the input up to Contao 5. An unknown version or a branch without alias like "dev-main" is
+     * considered as the latest version.
+     *
+     * The Contao mono repository (contao/contao) replaces contao/core-bundle, so composer knows no version of it. The
+     * version of contao/contao is used then.
+     */
+    private static function detectInputEncoding(): bool
+    {
+        foreach (['contao/core-bundle', 'contao/contao'] as $package) {
+            $version = InstalledVersions::isInstalled($package) ? InstalledVersions::getVersion($package) : null;
+
+            if ($version !== null && $version !== '' && is_numeric($version[0])) {
+                return version_compare($version, '6.0', '<');
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -32,15 +32,10 @@ services:
     tags:
       - { name: form.type }
 
-  netzmacht.contao_form.backend_features:
-    class: Netzmacht\ContaoFormBundle\Form\BackendFeatures
-    factory: ['Netzmacht\ContaoFormBundle\Form\BackendFeatures', 'fromInstalledVersions']
-
   netzmacht.contao_form.extension.widget_class:
     class: Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension
     arguments:
       - '@contao.routing.scope_matcher'
-      - '@netzmacht.contao_form.backend_features'
     tags:
       - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\FormType }
 
@@ -71,13 +66,11 @@ services:
       - '@netzmacht.contao_toolkit.contao.input_adapter'
       - '@netzmacht.contao_toolkit.contao.config_adapter'
       - '@contao.routing.scope_matcher'
-      - '@netzmacht.contao_form.backend_features'
 
   netzmacht.contao_form.twig.extension:
     class: Netzmacht\ContaoFormBundle\Twig\TwigExtension
     arguments:
       - '@netzmacht.contao_toolkit.csrf.token_provider'
-      - '@contao.framework'
     tags:
       - 'twig.extension'
 

@@ -24,7 +24,7 @@ final class BackendThemeTest extends TestCase
 
     public function testRendersHelpTextOfSymfonysHelpOption(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('name', TextType::class, ['help' => 'Enter your name']);
             $builder->add('other', TextType::class);
         });
@@ -35,7 +35,7 @@ final class BackendThemeTest extends TestCase
 
     public function testRendersInputUnitLikeContao(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('size', InputUnitType::class, ['units' => ['px' => 'px', 'em' => 'em']]);
         });
 
@@ -52,7 +52,7 @@ final class BackendThemeTest extends TestCase
 
     public function testRendersListWizardWithRowWizardController(): void
     {
-        $html = $this->render('5.6.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('list', ListWizardType::class, ['data' => ['a', 'b']]);
         });
 
@@ -69,7 +69,7 @@ final class BackendThemeTest extends TestCase
 
     public function testRendersOneRowOfAnEmptyListWizard(): void
     {
-        $html = $this->render('5.6.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('list', ListWizardType::class);
         });
 
@@ -78,21 +78,9 @@ final class BackendThemeTest extends TestCase
         self::assertStringNotContainsString('__name__', $html);
     }
 
-    public function testRendersListWizardWithAnEmptyRowBeforeContao56(): void
-    {
-        $html = $this->render('5.5.0.0', static function (FormBuilderInterface $builder): void {
-            $builder->add('list', ListWizardType::class, ['data' => ['a']]);
-        });
-
-        self::assertStringNotContainsString('contao--row-wizard', $html);
-        self::assertStringContainsString('name="form[list][0]"', $html);
-        self::assertStringContainsString('name="form[list][1]"', $html);
-        self::assertStringNotContainsString('[copy.svg]', $html);
-    }
-
     public function testRendersKeyValueWizardWithRowWizardController(): void
     {
-        $html = $this->render('5.6.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add(
                 'pairs',
                 KeyValueWizardType::class,
@@ -110,7 +98,6 @@ final class BackendThemeTest extends TestCase
     public function testRefersToHelpAndErrorWithAriaAttributes(): void
     {
         $html = $this->render(
-            '5.7.0.0',
             static function (FormBuilderInterface $builder): void {
                 $builder->add('name', TextType::class, ['help' => 'Your name', 'constraints' => [new NotBlank()]]);
             },
@@ -126,7 +113,7 @@ final class BackendThemeTest extends TestCase
 
     public function testValidFieldIsNotMarkedAsInvalid(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('name', TextType::class);
         });
 
@@ -136,7 +123,7 @@ final class BackendThemeTest extends TestCase
 
     public function testRendersChoicesControllerForChosenSelect(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add(
                 'member',
                 ChoiceType::class,
@@ -148,23 +135,9 @@ final class BackendThemeTest extends TestCase
         self::assertStringNotContainsString('tl_chosen', $html);
     }
 
-    public function testRendersLegacyChosenClassBeforeContao55(): void
-    {
-        $html = $this->render('5.4.14.0', static function (FormBuilderInterface $builder): void {
-            $builder->add(
-                'member',
-                ChoiceType::class,
-                ['choices' => ['A' => 'a'], 'contaoWidget' => ['chosen' => true]],
-            );
-        });
-
-        self::assertStringContainsString('class="tl_select tl_chosen"', $html);
-        self::assertStringNotContainsString('contao--choices', $html);
-    }
-
     public function testRendersCheckAllController(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('groups', ChoiceType::class, [
                 'choices'      => ['A' => 'a', 'B' => 'b'],
                 'multiple'     => true,
@@ -182,25 +155,9 @@ final class BackendThemeTest extends TestCase
         );
     }
 
-    public function testRendersLegacyCheckAllBeforeContao57(): void
-    {
-        $html = $this->render('5.6.11.0', static function (FormBuilderInterface $builder): void {
-            $builder->add('groups', ChoiceType::class, [
-                'choices'      => ['A' => 'a'],
-                'multiple'     => true,
-                'expanded'     => true,
-                'contaoWidget' => ['check_all' => true],
-            ]);
-        });
-
-        self::assertStringContainsString('onclick="Backend.toggleCheckboxGroup(this, \'ctrl_form_groups\')"', $html);
-        self::assertStringContainsString('<fieldset id="ctrl_form_groups" class="tl_checkbox_container">', $html);
-        self::assertStringNotContainsString('contao--check-all', $html);
-    }
-
     public function testRendersColorPicker(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('color', TextType::class, ['contaoWidget' => ['color_picker' => true]]);
         });
 
@@ -211,7 +168,7 @@ final class BackendThemeTest extends TestCase
 
     public function testRendersAutogrowTextarea(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('note', TextareaType::class);
         });
 
@@ -219,18 +176,9 @@ final class BackendThemeTest extends TestCase
         self::assertStringNotContainsString('rows=', $html);
     }
 
-    public function testKeepsTextareaBeforeContao57(): void
-    {
-        $html = $this->render('5.6.11.0', static function (FormBuilderInterface $builder): void {
-            $builder->add('note', TextareaType::class);
-        });
-
-        self::assertStringNotContainsString('autogrow', $html);
-    }
-
     public function testRendersToggleFieldsetController(): void
     {
-        $html = $this->render('5.3.42.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('details', FieldsetType::class, [
                 'legend'     => 'Details',
                 'toggleable' => true,
@@ -252,7 +200,7 @@ final class BackendThemeTest extends TestCase
 
     public function testStoresScrollOffsetOnFocus(): void
     {
-        $html = $this->render('5.3.42.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('title', TextType::class);
         });
 
@@ -261,7 +209,7 @@ final class BackendThemeTest extends TestCase
 
     public function testFrontendThemeDoesNotToggleFieldsets(): void
     {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
             $builder->add('details', FieldsetType::class, [
                 'legend'     => 'Details',
                 'toggleable' => true,
@@ -276,18 +224,15 @@ final class BackendThemeTest extends TestCase
         self::assertStringNotContainsString('contao--toggle-fieldset', $html);
     }
 
-    /** @param callable(FormBuilderInterface): void $build */
-
     /**
      * @param callable(FormBuilderInterface):void $build
      * @param array<string,mixed>|null            $submit
      */
     private function render(
-        string $contaoVersion,
         callable $build,
         string $theme = 'contao_backend.html.twig',
         array|null $submit = null,
     ): string {
-        return $this->renderForm($theme, $build, $submit, $contaoVersion);
+        return $this->renderForm($theme, $build, $submit);
     }
 }

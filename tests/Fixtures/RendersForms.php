@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Tests\Fixtures;
 
-use Contao\CoreBundle\Framework\Adapter;
-use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Routing\ScopeMatcher;
 use Netzmacht\Contao\Toolkit\Security\Csrf\CsrfTokenProvider;
-use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\Extension\ToggleableFieldsetExtension;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use Netzmacht\ContaoFormBundle\Form\FieldsetType;
@@ -27,6 +24,7 @@ use Symfony\Component\Validator\Validation;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
+use Twig\TwigFunction;
 
 use function dirname;
 
@@ -38,31 +36,19 @@ use function dirname;
 trait RendersForms
 {
     /**
-     * @param string                              $theme         The form theme.
-     * @param callable(FormBuilderInterface):void $build         Adds the fields to the form named "form".
-     * @param array<string,mixed>|null            $submit        Submitted data, null to render without submitting.
-     * @param string                              $contaoVersion The installed Contao version.
+     * @param string                              $theme  The form theme.
+     * @param callable(FormBuilderInterface):void $build  Adds the fields to the form named "form".
+     * @param array<string,mixed>|null            $submit Submitted data, null to render without submitting.
      */
-    private function renderForm(
-        string $theme,
-        callable $build,
-        array|null $submit = null,
-        string $contaoVersion = '5.7.0.0',
-    ): string {
+    private function renderForm(string $theme, callable $build, array|null $submit = null): string
+    {
         $scopeMatcher = $this->createStub(ScopeMatcher::class);
         $scopeMatcher->method('isBackendRequest')->willReturn($theme === 'contao_backend.html.twig');
         $scopeMatcher->method('isFrontendRequest')->willReturn($theme !== 'contao_backend.html.twig');
 
-        $icons = $this->createStub(Adapter::class);
-        $icons->method('__call')->willReturnCallback(
-            static fn (mixed ...$call): string => '[' . $call[1][0] . ']',
-        );
-        $framework = $this->createStub(ContaoFramework::class);
-        $framework->method('getAdapter')->willReturn($icons);
-
         $formFactory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
-            ->addTypeExtension(new WidgetClassExtension($scopeMatcher, new BackendFeatures($contaoVersion)))
+            ->addTypeExtension(new WidgetClassExtension($scopeMatcher))
             ->addTypeExtension(new ToggleableFieldsetExtension())
             ->addType(new FieldsetType())
             ->getFormFactory();
@@ -87,9 +73,14 @@ trait RendersForms
         $twig->addExtension(new TranslationExtension());
         $twig->addExtension(new FormExtension());
         $twig->addExtension(
-            new TwigExtension(
-                new CsrfTokenProvider($this->createStub(CsrfTokenManagerInterface::class), 'token'),
-                $framework,
+            new TwigExtension(new CsrfTokenProvider($this->createStub(CsrfTokenManagerInterface::class), 'token')),
+        );
+        // The backend_icon function of Contao renders the icon as [name]
+        $twig->addFunction(
+            new TwigFunction(
+                'backend_icon',
+                static fn (string $icon): string => '[' . $icon . ']',
+                ['is_safe' => ['html']],
             ),
         );
         $twig->addRuntimeLoader(
