@@ -13,6 +13,8 @@
 
 ### Added
 
+ - Map the `range` form field of the form generator to the `RangeType`. `minval`, `maxval` and `step` are rendered as
+   attributes like Contao does, the range is validated on the server as well
  - Form generator and DCA mappers implementing `FormFieldMapper` or `WidgetMapper` are registered by autoconfiguration.
    The first supporting mapper is used, the mappers of the bundle have the priority `0`, so a mapper with a higher
    priority (e.g. `#[AsTaggedItem(priority: 10)]`) replaces them

@@ -13,6 +13,7 @@ use Netzmacht\Contao\Toolkit\Data\Model\RepositoryManager;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\FieldTypeBuilder;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\FieldsetFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\RadioFieldMapper;
+use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\RangeFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\TextFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGeneratorType;
@@ -21,6 +22,7 @@ use Netzmacht\ContaoFormBundle\Validator\Constraints\UploadValidator;
 use Override;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\Form\Extension\Core\Type\RangeType;
 use Symfony\Component\Form\Extension\HttpFoundation\HttpFoundationExtension;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormError;
@@ -90,6 +92,55 @@ final class FormGeneratorTypeTest extends TestCase
 
         self::assertFalse($form->isValid());
         self::assertCount(1, $form->get('choice')->getErrors());
+    }
+
+    public function testRangeFieldIsMappedToRangeType(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'range', 'name' => 'amount', 'minval' => 1, 'maxval' => 10, 'step' => 2, 'value' => '5']],
+        );
+
+        $config = $form->get('amount')->getConfig();
+        self::assertInstanceOf(RangeType::class, $config->getType()->getInnerType());
+        self::assertSame(['min' => 1, 'max' => 10, 'step' => 2], $config->getOption('attr'));
+        self::assertSame('5', $form->get('amount')->getData());
+    }
+
+    public function testRangeFieldWithoutStepHasNoStepAttribute(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'range', 'name' => 'amount', 'minval' => 1, 'maxval' => 10, 'step' => 0]],
+        );
+
+        self::assertSame(['min' => 1, 'max' => 10], $form->get('amount')->getConfig()->getOption('attr'));
+    }
+
+    public function testRangeFieldRejectsValueOutOfRange(): void
+    {
+        $form = $this->createForm([['type' => 'range', 'name' => 'amount', 'minval' => 1, 'maxval' => 10]]);
+
+        $form->submit(['amount' => '11']);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('amount')->getErrors());
+    }
+
+    public function testRangeFieldAcceptsValueInRange(): void
+    {
+        $form = $this->createForm([['type' => 'range', 'name' => 'amount', 'minval' => 1, 'maxval' => 10]]);
+
+        $form->submit(['amount' => '10']);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+    }
+
+    public function testRangeFieldRejectsNonNumericValue(): void
+    {
+        $form = $this->createForm([['type' => 'range', 'name' => 'amount', 'minval' => 1, 'maxval' => 10]]);
+
+        $form->submit(['amount' => 'abc']);
+
+        self::assertFalse($form->isValid());
     }
 
     public function testUploadFieldAcceptsAllowedExtension(): void
@@ -357,6 +408,7 @@ final class FormGeneratorTypeTest extends TestCase
             [
                 new TextFieldMapper(),
                 new RadioFieldMapper(),
+                new RangeFieldMapper(),
                 new UploadFieldMapper($configAdapter),
                 new FieldsetFieldMapper(),
             ],

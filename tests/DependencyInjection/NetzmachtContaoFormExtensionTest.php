@@ -29,6 +29,7 @@ final class NetzmachtContaoFormExtensionTest extends TestCase
 
         self::assertSame(PrioritizedFormFieldMapper::class, $mappers[0]);
         self::assertContains('netzmacht.contao_form.form_generator.mapper.text', $mappers);
+        self::assertContains('netzmacht.contao_form.form_generator.mapper.range', $mappers);
     }
 
     public function testWidgetMapperOfTheApplicationIsUsedBeforeTheBuiltInMappers(): void

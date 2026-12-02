@@ -50,6 +50,11 @@ services:
     tags:
       - { name: netzmacht.contao_form.form_generator.mapper }
 
+  netzmacht.contao_form.form_generator.mapper.range:
+    class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\RangeFieldMapper
+    tags:
+      - { name: netzmacht.contao_form.form_generator.mapper }
+
   netzmacht.contao_form.form_generator.mapper.select:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\SelectFieldMapper
     tags:
