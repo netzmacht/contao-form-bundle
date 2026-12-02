@@ -13,6 +13,8 @@
 
 ### Added
 
+ - Accessibility of the form themes: a field refers to its help text and its error by `aria-describedby`, an invalid
+   field is marked by `aria-invalid="true"`
  - Spam protection by Altcha (Contao 5.4+): the new `AltchaType` renders the Altcha widget like Contao and validates
    the payload by Contao's Altcha service (constraint `Altcha`). The `altcha` form field of the form generator is
    mapped to it. The services are only registered if Contao provides Altcha. Contao's Altcha service is internal as
@@ -99,6 +101,21 @@
    path of the folder instead of the path of the file relative to the project, so files were never synchronized
  - `UploadHandler` stores a file in the upload folder if `useHomeDir` is enabled but the frontend user has no home
    directory, like Contao does. An exception was thrown so far
+
+### Changed (frontend theme)
+
+ - **The markup of the frontend form theme changed** to match the form fields of Contao 5. Custom CSS might need an
+   update:
+   - The wrapper has the classes `widget widget-<type>` (e.g. `widget-text`, `widget-select`, `widget-checkbox`),
+     the CSS class of the widget and `mandatory` and `error`
+   - The label is no longer wrapped in `<h3>`. The error (`<p class="error">`) is shown before the field, the help
+     text (`<p class="help">`) after it
+   - The fields have the classes of Contao (`text`, `textarea`, `select`, `checkbox`, `radio`, `upload`, `range`)
+     instead of `widget-text`, `widget-textarea` and `widget-select`
+   - Lists of checkboxes and radio buttons are rendered as fieldset (`checkbox_container`, `radio_container`) with a
+     legend
+   - The submit button is wrapped in `<div class="widget widget-submit">` without `submit_container` and has the
+     class `submit`. The fieldset has no class `widget-fieldset` anymore
 
 ### Changed (backend theme)
 

@@ -10,9 +10,13 @@
     {% if label is not empty and 'checkbox' not in form.vars.block_prefixes  %}
         <h3>{{- form_label(form) -}}</h3>
     {% endif %}
-    {{- form_widget(form) -}}
+    {#- The field refers to its help text and error, an invalid field is marked as invalid -#}
+    {%- set describedby = ([help ? id ~ '_help' : '', valid ? '' : id ~ '_error']|filter(i => i is not empty))|join(' ') -%}
+    {%- set widget_attr = describedby is empty ? attr : attr|merge({'aria-describedby': describedby}) -%}
+    {%- set widget_attr = valid ? widget_attr : widget_attr|merge({'aria-invalid': 'true'}) -%}
+    {{- form_widget(form, {attr: widget_attr}) -}}
     {% if form.vars.help ?? false %}
-        <p class="tl_help tl_tip">{{ form.vars.help|trans({}, translation_domain) }}</p>
+        <p class="tl_help tl_tip" id="{{ id }}_help">{{ form.vars.help|trans({}, translation_domain) }}</p>
     {% endif %}
     {{- form_errors(form) -}}
     {% if 'form_generator' not in form.vars.block_prefixes and 'dca_form' not in form.vars.block_prefixes and 'fieldset' not in form.vars.block_prefixes %}
@@ -288,7 +292,7 @@
 {# Form errors #}
 {%- block form_errors -%}
     {%- if errors|length > 0 -%}
-        <ul class="tl_error">
+        <ul class="tl_error"{% if form.parent is not null %} id="{{ id }}_error"{% endif %}>
             {%- for error in errors -%}
                 <li>{{ error.message }}</li>
             {%- endfor -%}

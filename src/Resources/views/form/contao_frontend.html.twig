@@ -1,100 +1,206 @@
 {% use "form_div_layout.html.twig" %}
 
+{#
+ # Frontend form theme rendering the fields like the form fields of Contao 5 (form_row.html5 and the form_* templates):
+ #  - the wrapper has the classes "widget widget-<type>", the CSS class of the widget and "mandatory" and "error"
+ #  - the error is shown before the field, the help text after it
+ #  - lists of checkboxes and radio buttons are rendered as fieldset with legend
+ #  - the field refers to its help text and error by aria-describedby, an invalid field is marked by aria-invalid
+ #}
 
 {# Rows #}
+
 {%- block form_row -%}
-    {% if 'form_generator' not in form.vars.block_prefixes and 'fieldset' not in form.vars.block_prefixes %}
-        <div class="widget{% if form.vars.contaoWidget.class %} {{ form.vars.contaoWidget.class }}{% endif %}">
-    {% endif %}
-    {% if label is not empty  %}
-        <h3>{{- form_label(form) -}}</h3>
-    {% endif %}
-    {{- form_widget(form) -}}
-    {{- form_errors(form) -}}
-    {% if 'form_generator' not in form.vars.block_prefixes and 'fieldset' not in form.vars.block_prefixes %}
+    {%- if 'form_generator' in block_prefixes or 'dca_form' in block_prefixes or 'fieldset' in block_prefixes or 'repeated' in block_prefixes -%}
+        {{- form_widget(form) -}}
+    {%- else -%}
+        {%- set contao_type = block('contao_widget_type')|trim -%}
+        {%- set wrapper_class = ['widget', 'widget-' ~ contao_type, form.vars.contaoWidget.class|default(''), required ? 'mandatory' : '', valid ? '' : 'error']|filter(c => c is not empty)|join(' ') -%}
+        <div class="{{ wrapper_class }}">
+            {%- set single_checkbox = 'checkbox' in block_prefixes and 'choice' not in block_prefixes -%}
+            {%- set option_list = 'choice' in block_prefixes and form.vars.expanded -%}
+            {%- if not single_checkbox and not option_list -%}
+                {{- form_label(form) -}}
+            {%- endif -%}
+            {{- form_errors(form) -}}
+            {%- set describedby = block('contao_aria_describedby')|trim -%}
+            {%- set widget_attr = describedby is empty ? attr : attr|merge({'aria-describedby': describedby}) -%}
+            {%- set widget_attr = valid ? widget_attr : widget_attr|merge({'aria-invalid': 'true'}) -%}
+            {{- form_widget(form, {attr: widget_attr}) -}}
+            {%- if single_checkbox -%}
+                {{- form_label(form) -}}
+            {%- endif -%}
+            {{- form_help(form) -}}
         </div>
-    {% endif %}
+    {%- endif -%}
 {%- endblock form_row -%}
 
+{# The type of the Contao form field the Symfony type corresponds to #}
+{%- block contao_widget_type -%}
+    {%- set contao_type = 'text' -%}
+    {%- for prefix in block_prefixes -%}
+        {%- if prefix in ['textarea', 'password', 'range', 'checkbox'] -%}
+            {%- set contao_type = prefix -%}
+        {%- elseif prefix == 'file' -%}
+            {%- set contao_type = 'upload' -%}
+        {%- elseif prefix == 'html' -%}
+            {%- set contao_type = 'explanation' -%}
+        {%- elseif prefix == 'contao_altcha' -%}
+            {%- set contao_type = 'altcha' -%}
+        {%- elseif prefix == 'choice' -%}
+            {%- set contao_type = form.vars.expanded ? (form.vars.multiple ? 'checkbox' : 'radio') : 'select' -%}
+        {%- endif -%}
+    {%- endfor -%}
+    {{ contao_type }}
+{%- endblock contao_widget_type -%}
+
+{# The ids of the help text and of the error the field refers to #}
+{%- block contao_aria_describedby -%}
+    {{ ([help ? id ~ '_help' : '', valid ? '' : id ~ '_error']|filter(i => i is not empty))|join(' ') }}
+{%- endblock contao_aria_describedby -%}
+
+{%- block button_row -%}
+    <div class="widget widget-submit">
+        {{- form_widget(form) -}}
+    </div>
+{%- endblock button_row -%}
 
 {# Widgets #}
 
-{% block form_widget_simple -%}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' widget-text')|trim}) %}
-    {{- parent() -}}
-{%- endblock form_widget_simple %}
+{# The CSS classes Contao adds to the field: the state of the field and the class of the widget #}
+{%- block contao_field_class -%}
+    {{ ([contao_class, attr.class|default(''), required ? 'mandatory' : '', valid ? '' : 'error']|filter(c => c is not empty))|join(' ') }}
+{%- endblock contao_field_class -%}
 
-{% block textarea_widget -%}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' widget-textarea')|trim}) %}
+{%- block form_widget_simple -%}
+    {%- set contao_class = {'file': 'upload', 'range': 'range', 'password': 'text password', 'hidden': ''}[type|default('text')] ?? 'text' -%}
+    {%- set attr = attr|merge({class: block('contao_field_class')|trim}) -%}
+    {%- if attr.class is empty -%}{%- set attr = attr|filter((v, k) => k != 'class') -%}{%- endif -%}
     {{- parent() -}}
-    {{ form.vars.rte|raw }}
-{%- endblock textarea_widget %}
+{%- endblock form_widget_simple -%}
 
-{% block choice_widget_collapsed -%}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' widget-select')|trim}) %}
+{%- block textarea_widget -%}
+    {%- set contao_class = 'textarea' -%}
+    {%- set attr = attr|merge({class: block('contao_field_class')|trim}) -%}
     {{- parent() -}}
-{%- endblock choice_widget_collapsed %}
+    {{- form.vars.rte|default('')|raw -}}
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {%- set contao_class = 'select' -%}
+    {%- set attr = attr|merge({class: block('contao_field_class')|trim}) -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{# A list of checkboxes or radio buttons like the checkbox and radio form fields of Contao #}
+{%- block choice_widget_expanded -%}
+    {%- set attr = attr|merge({class: ((multiple ? 'checkbox_container' : 'radio_container') ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    <fieldset {{ block('widget_container_attributes') }}>
+        {%- if label is not same as(false) -%}
+            <legend>{{ block('contao_label_content') }}</legend>
+        {%- endif -%}
+        {%- for child in form -%}
+            <span>{{ form_widget(child) }} {{ form_label(child, null, {translation_domain: choice_translation_domain}) }}</span>
+        {%- endfor -%}
+    </fieldset>
+{%- endblock choice_widget_expanded -%}
+
+{%- block checkbox_widget -%}
+    {%- set contao_class = 'checkbox' -%}
+    {%- set required = required and not (form.parent.vars.expanded ?? false) -%}
+    {%- set attr = attr|merge({class: block('contao_field_class')|trim}) -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{%- block radio_widget -%}
+    {%- set contao_class = 'radio' -%}
+    {%- set required = false -%}
+    {%- set attr = attr|merge({class: block('contao_field_class')|trim}) -%}
+    {{- parent() -}}
+{%- endblock radio_widget -%}
+
+{%- block button_widget -%}
+    {%- set attr = attr|merge({class: ('submit ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock button_widget -%}
 
 {% block fieldset_widget %}
     {% set id = 'pal_' ~ form.vars.id %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' widget-fieldset')|trim}) %}
     <fieldset {{ block('widget_container_attributes') }}>
         {% set id = form.vars.id %}
         {% if legend is defined and legend is not empty %}
             <legend>{{ legend | trans({}, translation_domain) }}</legend>
         {% endif %}
         {{ form_widget(form) }}
-
     </fieldset>
 {% endblock fieldset_widget %}
 
-{%- block button_widget -%}
-    <div class="widget widget-submit submit_container">
-        {{- parent() -}}
-    </div>
+{% block html_widget %}
+    {% if form.vars.class %}<div class="{{ form.vars.class }}">{% endif %}
+    {{ form.vars.html|raw }}
+    {% if form.vars.class %}</div>{% endif %}
 {% endblock %}
 
-
 {# Form label #}
+
 {%- block form_label -%}
-    {% if label is not same as(false) -%}
-        {% if not compound -%}
-            {% set label_attr = label_attr|merge({'for': id}) %}
+    {%- if label is not same as(false) -%}
+        {%- set option = form.parent.vars.expanded ?? false -%}
+        {%- if not compound -%}
+            {%- set label_attr = label_attr|merge({'for': id}) -%}
         {%- endif -%}
-        {% if required -%}
-            {% set label_attr = label_attr|merge({'class': (label_attr.class|default('') ~ ' required')|trim}) %}
+        {%- if not option -%}
+            {%- set label_class = ([label_attr.class|default(''), required ? 'mandatory' : '', valid ? '' : 'error']|filter(c => c is not empty))|join(' ') -%}
+            {%- set label_attr = label_class is empty ? label_attr : label_attr|merge({class: label_class}) -%}
         {%- endif -%}
-        {% if label is empty -%}
-            {%- if label_format is not empty -%}
-                {% set label = label_format|replace({
-                    '%name%': name,
-                    '%id%': id,
-                }) %}
+        <label{% with {attr: label_attr} %}{{ block('attributes') }}{% endwith %}>
+            {%- if option -%}
+                {{- block('contao_label_text') -}}
             {%- else -%}
-                {% set label = name|humanize %}
+                {{- block('contao_label_content') -}}
             {%- endif -%}
-        {%- endif -%}
-        <{{ element|default('label') }}{% if label_attr %}{% with { attr: label_attr } %}{{ block('attributes') }}{% endwith %}{% endif %}>
-        {% if form.vars.required ?? false %}
-            <span class="invisible">{{ 'MSC.mandatory'|trans({}, 'contao_default') }} </span>
-        {% endif %}
-        {%- if translation_domain is same as(false) -%}
-            {{- label -}}
-        {%- else -%}
-            {{- label|trans({}, translation_domain) -}}
-        {%- endif -%}
-        {% if form.vars.required ?? false %}<span class="mandatory">*</span>{% endif %}
-        </{{ element|default('label') }}>
+        </label>
     {%- endif -%}
 {%- endblock form_label -%}
 
+{# The label with the mandatory marker of Contao #}
+{%- block contao_label_content -%}
+    {%- if required -%}
+        <span class="invisible">{{ 'MSC.mandatory'|trans({}, 'contao_default') }} </span>{{ block('contao_label_text') }}<span class="mandatory">*</span>
+    {%- else -%}
+        {{- block('contao_label_text') -}}
+    {%- endif -%}
+{%- endblock contao_label_content -%}
 
-{# Form errors #}
+{%- block contao_label_text -%}
+    {%- if label is empty -%}
+        {%- if label_format is not empty -%}
+            {%- set label = label_format|replace({'%name%': name, '%id%': id}) -%}
+        {%- else -%}
+            {%- set label = name|humanize -%}
+        {%- endif -%}
+    {%- endif -%}
+    {%- if translation_domain is same as(false) -%}
+        {{- label -}}
+    {%- else -%}
+        {{- label|trans(label_translation_parameters, translation_domain) -}}
+    {%- endif -%}
+{%- endblock contao_label_text -%}
+
+{# Form errors and help #}
+
 {%- block form_errors -%}
     {%- if errors|length > 0 -%}
-        {%- for error in errors -%}
-        <p class="error">{{ error.message }}</p>
-        {%- endfor -%}
+        <p class="error"{% if form.parent is not null %} id="{{ id }}_error"{% endif %}>
+            {%- for error in errors -%}
+                {{ error.message }}{% if not loop.last %}<br>{% endif %}
+            {%- endfor -%}
+        </p>
     {%- endif -%}
 {%- endblock form_errors -%}
 
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        <p class="help" id="{{ id }}_help">{{- block('form_help_content') -}}</p>
+    {%- endif -%}
+{%- endblock form_help -%}

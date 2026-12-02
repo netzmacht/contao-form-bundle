@@ -4,40 +4,25 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Tests\Resources;
 
-use Contao\CoreBundle\Framework\Adapter;
-use Contao\CoreBundle\Framework\ContaoFramework;
-use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
-use Netzmacht\Contao\Toolkit\Security\Csrf\CsrfTokenProvider;
-use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
-use Netzmacht\ContaoFormBundle\Form\Extension\ToggleableFieldsetExtension;
-use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use Netzmacht\ContaoFormBundle\Form\FieldsetType;
 use Netzmacht\ContaoFormBundle\Form\InputUnitType;
 use Netzmacht\ContaoFormBundle\Form\KeyValueWizardType;
 use Netzmacht\ContaoFormBundle\Form\ListWizardType;
 use Netzmacht\ContaoFormBundle\Form\TrblType;
-use Netzmacht\ContaoFormBundle\Twig\TwigExtension;
+use Netzmacht\ContaoFormBundle\Tests\Fixtures\RendersForms;
 use PHPUnit\Framework\TestCase;
-use Symfony\Bridge\Twig\Extension\FormExtension;
-use Symfony\Bridge\Twig\Extension\TranslationExtension;
-use Symfony\Bridge\Twig\Form\TwigRendererEngine;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\Form\FormRenderer;
-use Symfony\Component\Form\Forms;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
-use Twig\RuntimeLoader\FactoryRuntimeLoader;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
-use function dirname;
 use function substr_count;
 
 final class BackendThemeTest extends TestCase
 {
+    use RendersForms;
+
     public function testRendersHelpTextOfSymfonysHelpOption(): void
     {
         $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
@@ -45,8 +30,8 @@ final class BackendThemeTest extends TestCase
             $builder->add('other', TextType::class);
         });
 
-        self::assertSame(1, substr_count($html, '<p class="tl_help tl_tip">'));
-        self::assertStringContainsString('<p class="tl_help tl_tip">Enter your name</p>', $html);
+        self::assertSame(1, substr_count($html, '<p class="tl_help tl_tip"'));
+        self::assertStringContainsString('<p class="tl_help tl_tip" id="form_name_help">Enter your name</p>', $html);
     }
 
     public function testRendersInputUnitLikeContao(): void
@@ -134,6 +119,33 @@ final class BackendThemeTest extends TestCase
         self::assertStringContainsString('<th>Name</th>', $html);
         self::assertStringContainsString('name="form[pairs][0][key]"', $html);
         self::assertStringContainsString('name="form[pairs][0][value]"', $html);
+    }
+
+    public function testRefersToHelpAndErrorWithAriaAttributes(): void
+    {
+        $html = $this->render(
+            '5.7.0.0',
+            static function (FormBuilderInterface $builder): void {
+                $builder->add('name', TextType::class, ['help' => 'Your name', 'constraints' => [new NotBlank()]]);
+            },
+            'contao_backend.html.twig',
+            ['name' => ''],
+        );
+
+        self::assertStringContainsString('<p class="tl_help tl_tip" id="form_name_help">', $html);
+        self::assertStringContainsString('<ul class="tl_error" id="form_name_error">', $html);
+        self::assertMatchesRegularExpression('/<input[^>]* aria-describedby="form_name_help form_name_error"/', $html);
+        self::assertMatchesRegularExpression('/<input[^>]* aria-invalid="true"/', $html);
+    }
+
+    public function testValidFieldIsNotMarkedAsInvalid(): void
+    {
+        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add('name', TextType::class);
+        });
+
+        self::assertStringNotContainsString('aria-invalid', $html);
+        self::assertStringNotContainsString('aria-describedby', $html);
     }
 
     public function testRendersChoicesControllerForChosenSelect(): void
@@ -279,48 +291,17 @@ final class BackendThemeTest extends TestCase
     }
 
     /** @param callable(FormBuilderInterface): void $build */
-    private function render(string $contaoVersion, callable $build, string $theme = 'contao_backend.html.twig'): string
-    {
-        $scopeMatcher = $this->createStub(RequestScopeMatcher::class);
-        $scopeMatcher->method('isBackendRequest')->willReturn(true);
 
-        $icons = $this->createStub(Adapter::class);
-        $icons->method('__call')->willReturnCallback(
-            static fn (mixed ...$call): string => '[' . $call[1][0] . ']',
-        );
-        $framework = $this->createStub(ContaoFramework::class);
-        $framework->method('getAdapter')->willReturn($icons);
-
-        $formFactory = Forms::createFormFactoryBuilder()
-            ->addTypeExtension(new WidgetClassExtension($scopeMatcher, new BackendFeatures($contaoVersion)))
-            ->addTypeExtension(new ToggleableFieldsetExtension())
-            ->addType(new FieldsetType())
-            ->getFormFactory();
-
-        $builder = $formFactory->createNamedBuilder('form', FormType::class);
-        $build($builder);
-
-        $twig = new Environment(
-            new FilesystemLoader([
-                dirname(__DIR__, 2) . '/vendor/symfony/twig-bridge/Resources/views/Form',
-                dirname(__DIR__, 2) . '/src/Resources/views/form',
-            ]),
-            ['strict_variables' => true],
-        );
-        $twig->addExtension(new TranslationExtension());
-        $twig->addExtension(new FormExtension());
-        $twig->addExtension(
-            new TwigExtension(
-                new CsrfTokenProvider($this->createStub(CsrfTokenManagerInterface::class), 'token'),
-                $framework,
-            ),
-        );
-        $twig->addRuntimeLoader(new FactoryRuntimeLoader([
-            FormRenderer::class => static fn () => new FormRenderer(
-                new TwigRendererEngine([$theme], $twig),
-            ),
-        ]));
-
-        return $twig->createTemplate('{{ form_widget(form) }}')->render(['form' => $builder->getForm()->createView()]);
+    /**
+     * @param callable(FormBuilderInterface):void $build
+     * @param array<string,mixed>|null            $submit
+     */
+    private function render(
+        string $contaoVersion,
+        callable $build,
+        string $theme = 'contao_backend.html.twig',
+        array|null $submit = null,
+    ): string {
+        return $this->renderForm($theme, $build, $submit, $contaoVersion);
     }
 }

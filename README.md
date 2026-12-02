@@ -108,6 +108,18 @@ used:
 {{ form(form) }}
 ```
 
+### Frontend form theme
+
+The frontend form theme renders the fields like the form fields of Contao 5, so the CSS of a Contao theme applies:
+
+```twig
+{% form_theme form '@NetzmachtContaoForm/form/contao_frontend.html.twig' %}
+{{ form(form) }}
+```
+
+Both form themes mark an invalid field by `aria-invalid` and refer to the help text and the error by
+`aria-describedby`.
+
 ### CSS attributes
 
 Inside the form theme you can use additional classes to add specific styles, this is done by the `contaoWidget` option 
