@@ -13,7 +13,7 @@ use Netzmacht\ContaoFormBundle\Form\FormGenerator\FormFieldMapper;
 use Netzmacht\ContaoFormBundle\Validator\Constraints\Rgxp;
 use Override;
 use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Constraints\Required;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 use function is_string;
 
@@ -104,8 +104,11 @@ abstract class AbstractFieldMapper implements FormFieldMapper
         }
 
         if ($this->options['mandatory'] === true) {
-            $options['required']      = (bool) $model->mandatory;
-            $options['constraints'][] = new Required();
+            $options['required'] = (bool) $model->mandatory;
+
+            if ($options['required']) {
+                $options['constraints'][] = new NotBlank();
+            }
         }
 
         $minLength = (int) $model->minlength;

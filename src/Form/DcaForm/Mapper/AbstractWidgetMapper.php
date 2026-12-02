@@ -18,7 +18,7 @@ use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Constraints\Required;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 use function is_string;
 
@@ -134,7 +134,7 @@ abstract class AbstractWidgetMapper implements WidgetMapper
         $required            = (bool) ($config['eval']['mandatory'] ?? false);
         $options['required'] = $required;
         if ($this->options['mandatory'] && $required) {
-            $options['constraints'][] = new Required();
+            $options['constraints'][] = new NotBlank();
         }
 
         $minLength = (int) ($config['eval']['minlength'] ?? 0);

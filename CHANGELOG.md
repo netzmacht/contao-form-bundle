@@ -41,6 +41,9 @@
  - Use Contao's error messages for the `digit_*`, `friendly` and `fieldname` rgxp
  - Support values transformed by a form type (e.g. numbers of a `NumberType`, dates of a `DateType`) in the
    `RgxpValidator`
+ - Mandatory fields are validated on the server. The `Required` constraint used so far is ignored outside of a
+   `Collection` constraint, so only the `required` HTML attribute was checked. Form generator and DCA forms now use
+   `NotBlank`. **Input which was accepted so far may now be rejected.**
 
 ### Changed (backend theme)
 
