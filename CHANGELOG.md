@@ -70,6 +70,8 @@
 ### Removed
 
  - Remove the obsolete `getExtendedType()` methods of the form type extensions, `getExtendedTypes()` is used instead
+ - Remove the `HelpMessageExtension` and its service `netzmacht.contao_form.extension.help_message`. The `help`
+   option is provided by Symfony itself, the view variable `help` is `null` instead of `''` if no help is given
 
 ### [2.0.0] - 2022-08-17
 

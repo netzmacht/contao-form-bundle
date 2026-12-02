@@ -25,9 +25,21 @@ use Twig\Loader\FilesystemLoader;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
 
 use function dirname;
+use function substr_count;
 
 final class BackendThemeTest extends TestCase
 {
+    public function testRendersHelpTextOfSymfonysHelpOption(): void
+    {
+        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add('name', TextType::class, ['help' => 'Enter your name']);
+            $builder->add('other', TextType::class);
+        });
+
+        self::assertSame(1, substr_count($html, '<p class="tl_help tl_tip">'));
+        self::assertStringContainsString('<p class="tl_help tl_tip">Enter your name</p>', $html);
+    }
+
     public function testRendersChoicesControllerForChosenSelect(): void
     {
         $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
