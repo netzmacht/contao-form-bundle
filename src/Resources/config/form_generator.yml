@@ -96,3 +96,4 @@ services:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\FieldTypeBuilder
     arguments:
       - !tagged_iterator 'netzmacht.contao_form.form_generator.mapper'
+      - '@contao.insert_tag.parser'

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Form\FormGenerator;
 
+use Contao\CoreBundle\InsertTag\InsertTagParser;
 use Contao\FormFieldModel;
+
+use function is_string;
 
 final class FieldTypeBuilder
 {
@@ -15,8 +18,12 @@ final class FieldTypeBuilder
      */
     private array $mappers;
 
-    /** @param FormFieldMapper[] $mappers Form field mappers. */
-    public function __construct(iterable $mappers)
+    /**
+     * @param FormFieldMapper[]    $mappers         Form field mappers.
+     * @param InsertTagParser|null $insertTagParser Replaces the insert tags of the default values. If not given, the
+     *                                              insert tags are kept.
+     */
+    public function __construct(iterable $mappers, private readonly InsertTagParser|null $insertTagParser = null)
     {
         $this->mappers = $mappers;
     }
@@ -52,11 +59,37 @@ final class FieldTypeBuilder
                 return [
                     'name'    => $mapper->getName($fieldModel),
                     'type'    => $mapper->getTypeClass($fieldModel),
-                    'options' => $mapper->getOptions($fieldModel, $this, $next),
+                    'options' => $this->replaceInsertTags($fieldModel, $mapper->getOptions($fieldModel, $this, $next)),
                 ];
             }
         }
 
         return null;
+    }
+
+    /**
+     * Replace the insert tags of the default value like Contao does it for the value of a form field.
+     *
+     * Only a default value taken from the value of the form field model is replaced.
+     *
+     * @param FormFieldModel      $fieldModel The field model.
+     * @param array<string,mixed> $options    The options of the form type.
+     *
+     * @return array<string,mixed>
+     */
+    private function replaceInsertTags(FormFieldModel $fieldModel, array $options): array
+    {
+        if (
+            $this->insertTagParser === null
+            || ! is_string($options['data'] ?? null)
+            || $options['data'] === ''
+            || $options['data'] !== $fieldModel->value
+        ) {
+            return $options;
+        }
+
+        $options['data'] = $this->insertTagParser->replaceInline($options['data']);
+
+        return $options;
     }
 }

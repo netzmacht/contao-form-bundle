@@ -13,6 +13,7 @@
 
 ### Added
 
+ - Insert tags in the default value (`value`) of a form generator field are replaced like Contao does it
  - Map the `range` form field of the form generator to the `RangeType`. `minval`, `maxval` and `step` are rendered as
    attributes like Contao does, the range is validated on the server as well
  - Form generator and DCA mappers implementing `FormFieldMapper` or `WidgetMapper` are registered by autoconfiguration.

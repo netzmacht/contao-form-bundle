@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Netzmacht\ContaoFormBundle\Tests\Form;
 
 use Contao\CoreBundle\Framework\Adapter;
+use Contao\CoreBundle\InsertTag\InsertTagParser;
 use Contao\FormFieldModel;
 use Contao\FormModel;
 use Contao\Model\Collection;
@@ -12,6 +13,7 @@ use Netzmacht\Contao\Toolkit\Data\Model\Repository;
 use Netzmacht\Contao\Toolkit\Data\Model\RepositoryManager;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\FieldTypeBuilder;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\FieldsetFieldMapper;
+use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\HiddenFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\RadioFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\RangeFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\TextFieldMapper;
@@ -43,6 +45,7 @@ use function restore_error_handler;
 use function serialize;
 use function set_error_handler;
 use function str_repeat;
+use function strtr;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
@@ -92,6 +95,32 @@ final class FormGeneratorTypeTest extends TestCase
 
         self::assertFalse($form->isValid());
         self::assertCount(1, $form->get('choice')->getErrors());
+    }
+
+    public function testInsertTagsOfDefaultValueAreReplaced(): void
+    {
+        $form = $this->createForm(
+            [
+                ['type' => 'text', 'name' => 'email', 'value' => '{{user::email}}'],
+                ['type' => 'hidden', 'name' => 'origin', 'value' => 'page {{page::id}}'],
+            ],
+        );
+
+        self::assertSame('[user::email]', $form->get('email')->getData());
+        self::assertSame('page [page::id]', $form->get('origin')->getData());
+    }
+
+    public function testInsertTagsOfDefaultValueInsideFieldsetAreReplaced(): void
+    {
+        $form = $this->createForm(
+            [
+                ['type' => 'fieldsetStart'],
+                ['type' => 'text', 'name' => 'email', 'value' => '{{user::email}}'],
+                ['type' => 'fieldsetStop'],
+            ],
+        );
+
+        self::assertSame('[user::email]', $form->get('fieldset_1')->get('email')->getData());
     }
 
     public function testRangeFieldIsMappedToRangeType(): void
@@ -404,6 +433,11 @@ final class FormGeneratorTypeTest extends TestCase
             static fn (mixed ...$call): mixed => $config[$call[1][0]] ?? null,
         );
 
+        $insertTagParser = $this->createStub(InsertTagParser::class);
+        $insertTagParser->method('replaceInline')->willReturnCallback(
+            static fn (string $value): string => strtr($value, ['{{' => '[', '}}' => ']']),
+        );
+
         $builder = new FieldTypeBuilder(
             [
                 new TextFieldMapper(),
@@ -411,7 +445,9 @@ final class FormGeneratorTypeTest extends TestCase
                 new RangeFieldMapper(),
                 new UploadFieldMapper($configAdapter),
                 new FieldsetFieldMapper(),
+                new HiddenFieldMapper(),
             ],
+            $insertTagParser,
         );
 
         $translator = $this->createStub(TranslatorInterface::class);
