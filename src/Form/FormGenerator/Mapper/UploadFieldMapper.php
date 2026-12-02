@@ -12,6 +12,7 @@ use Netzmacht\ContaoFormBundle\Validator\Constraints\Upload;
 use Override;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Validator\Constraints\All;
 use Symfony\Component\Validator\Constraints\File;
 
 use function explode;
@@ -61,15 +62,27 @@ final class UploadFieldMapper extends AbstractFieldMapper
     #[Override]
     public function getOptions(FormFieldModel $model, FieldTypeBuilder $fieldTypeBuilder, callable $next): array
     {
-        $options                  = parent::getOptions($model, $fieldTypeBuilder, $next);
-        $options['constraints'][] = new File(
-            maxSize: $this->getMaxSize($model),
-            extensions: $this->getAllowedExtensions((string) $model->extensions),
-        );
-        $options['constraints'][] = new Upload(
-            maxImageWidth: (int) ($model->maxImageWidth ?: $this->configAdapter->__call('get', ['imageWidth'])),
-            maxImageHeight: (int) ($model->maxImageHeight ?: $this->configAdapter->__call('get', ['imageHeight'])),
-        );
+        $options     = parent::getOptions($model, $fieldTypeBuilder, $next);
+        $constraints = [
+            new File(
+                maxSize: $this->getMaxSize($model),
+                extensions: $this->getAllowedExtensions((string) $model->extensions),
+            ),
+            new Upload(
+                maxImageWidth: (int) ($model->maxImageWidth ?: $this->configAdapter->__call('get', ['imageWidth'])),
+                maxImageHeight: (int) ($model->maxImageHeight ?: $this->configAdapter->__call('get', ['imageHeight'])),
+            ),
+        ];
+
+        // Multiple files are supported since Contao 5.7, every file is validated
+        $options['multiple'] = (bool) $model->multipleFiles;
+        if ($options['multiple']) {
+            $constraints = [new All($constraints)];
+        }
+
+        foreach ($constraints as $constraint) {
+            $options['constraints'][] = $constraint;
+        }
 
         return $options;
     }

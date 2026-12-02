@@ -9,6 +9,7 @@ use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Security\Authentication\Token\TokenChecker;
 use Contao\FilesModel;
 use Contao\FormFieldModel;
+use Contao\Model\Collection;
 use Netzmacht\Contao\Toolkit\Data\Model\ContaoRepository;
 use Netzmacht\Contao\Toolkit\Data\Model\RepositoryManager;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper;
@@ -78,10 +79,36 @@ final class UploadHandlerTest extends TestCase
         );
     }
 
+    public function testHandlesMultipleFilesOfAFormField(): void
+    {
+        $data = $this->createHandler($this->fieldModel(['multipleFiles' => '1']))->handleForm(
+            1,
+            ['file' => [$this->createUpload('a.pdf'), $this->createUpload('b.pdf')], 'other' => 'value'],
+        );
+
+        self::assertSame(
+            [
+                'file'  => [
+                    ['path' => 'files/uploads/a.pdf', 'model' => null],
+                    ['path' => 'files/uploads/b.pdf', 'model' => null],
+                ],
+                'other' => 'value',
+            ],
+            $data,
+        );
+    }
+
+    public function testHandlesSingleFileOfAFormField(): void
+    {
+        $data = $this->createHandler($this->fieldModel())->handleForm(1, ['file' => $this->createUpload('a.pdf')]);
+
+        self::assertSame(['file' => ['path' => 'files/uploads/a.pdf', 'model' => null]], $data);
+    }
+
     public function testLogsUploadToContaoFilesChannel(): void
     {
         $logger = new TestLogger();
-        $this->createHandler($logger)->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));
+        $this->createHandler(null, $logger)->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));
 
         self::assertSame([['info', 'File "files/uploads/document.pdf" has been uploaded', []]], $logger->logs);
     }
@@ -95,9 +122,14 @@ final class UploadHandlerTest extends TestCase
         );
     }
 
-    private function createHandler(TestLogger $logger = new TestLogger()): UploadHandler
-    {
+    private function createHandler(
+        FormFieldModel|null $formField = null,
+        TestLogger $logger = new TestLogger(),
+    ): UploadHandler {
         $filesRepository = $this->createStub(ContaoRepository::class);
+        $filesRepository->method('findBy')->willReturn(
+            $formField === null ? null : new Collection([$formField], 'tl_form_field'),
+        );
         $filesRepository->method('__call')->willReturnCallback(
             static fn (string $method): FilesModel|null => $method === 'findByUuid'
                 ? ModelFactory::create(FilesModel::class, ['path' => 'files/uploads'])

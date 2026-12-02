@@ -111,6 +111,42 @@ final class FormGeneratorTypeTest extends TestCase
         self::assertCount(1, $form->get('file')->getErrors());
     }
 
+    public function testUploadAcceptsMultipleFiles(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'upload', 'name' => 'file', 'extensions' => 'pdf', 'multipleFiles' => '1']],
+        );
+
+        $form->submit(
+            ['file' => [$this->createUpload('a.pdf', "%PDF-1.4\n"), $this->createUpload('b.pdf', "%PDF-1.4\n")]],
+        );
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertCount(2, $form->get('file')->getData());
+    }
+
+    public function testUploadValidatesEveryFileOfMultipleFiles(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'upload', 'name' => 'file', 'extensions' => 'pdf', 'multipleFiles' => '1']],
+        );
+
+        $form->submit(['file' => [$this->createUpload('a.pdf', "%PDF-1.4\n"), $this->createUpload('b.php', '<?php')]]);
+
+        self::assertFalse($form->isValid());
+    }
+
+    public function testMandatoryUploadOfMultipleFilesRejectsNoFile(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'upload', 'name' => 'file', 'extensions' => 'pdf', 'multipleFiles' => '1', 'mandatory' => '1']],
+        );
+
+        $form->submit(['file' => []]);
+
+        self::assertFalse($form->isValid());
+    }
+
     public function testUploadRejectsInvalidFileName(): void
     {
         $form = $this->createForm([['type' => 'upload', 'name' => 'file', 'extensions' => 'pdf']]);

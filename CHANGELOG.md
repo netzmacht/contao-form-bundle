@@ -13,6 +13,8 @@
 
 ### Added
 
+ - Support multiple files of the form generator upload field (`multipleFiles`, Contao 5.7+). Every file is validated,
+   `UploadHandler::handleForm()` returns a list of results for such a field
  - The upload field of the form generator is validated like Contao does it by the new `Upload` constraint: the file
    name has to be valid, images must not exceed the maximum image width and height of the form field (or the
    `imageWidth` and `imageHeight` settings) and SVG files are sanitized by `enshrined/svg-sanitize`

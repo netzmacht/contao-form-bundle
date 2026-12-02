@@ -26,6 +26,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use function assert;
 use function basename;
 use function file_exists;
+use function is_array;
 use function max;
 use function preg_grep;
 use function preg_match;
@@ -123,7 +124,8 @@ final class UploadHandler
     /**
      * Handle all form fields for a given form id.
      *
-     * Replace instances of UploadedFile with the related FilesModel.
+     * Replace instances of UploadedFile with the result of handleFormField(). The value of a form field with multiple
+     * files becomes a list of results.
      *
      * @param int                 $formId The form id.
      * @param array<string,mixed> $data   The form data as array.
@@ -143,11 +145,26 @@ final class UploadHandler
             $name  = (string) $this->uploadFieldMapper->getName($fieldModel);
             $value = ($data[$name] ?? null);
 
-            if (! $value instanceof UploadedFile) {
+            if ($value instanceof UploadedFile) {
+                $data[$name] = $this->handleFormField($fieldModel, $value);
                 continue;
             }
 
-            $data[$name] = $this->handleFormField($fieldModel, $value);
+            // Multiple files of a form field, supported since Contao 5.7
+            if (! is_array($value)) {
+                continue;
+            }
+
+            $files = [];
+            foreach ($value as $file) {
+                if (! $file instanceof UploadedFile) {
+                    continue;
+                }
+
+                $files[] = $this->handleFormField($fieldModel, $file);
+            }
+
+            $data[$name] = $files;
         }
 
         return $data;
