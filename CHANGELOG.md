@@ -44,6 +44,9 @@
  - Mandatory fields are validated on the server. The `Required` constraint used so far is ignored outside of a
    `Collection` constraint, so only the `required` HTML attribute was checked. Form generator and DCA forms now use
    `NotBlank`. **Input which was accepted so far may now be rejected.**
+ - A form generator form with an upload field could not be created as the `File` constraint was nested in an array.
+   Like Contao, the allowed extensions of the upload field are checked by the `extensions` option of the `File`
+   constraint, the mime type of the file is not checked
 
 ### Changed (backend theme)
 

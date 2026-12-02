@@ -17,17 +17,34 @@ use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\TextFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper;
 use Netzmacht\ContaoFormBundle\Form\FormGeneratorType;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\ModelFactory;
+use Override;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\Extension\HttpFoundation\HttpFoundationExtension;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Validation;
 
+use function file_put_contents;
 use function serialize;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
 
 final class FormGeneratorTypeTest extends TestCase
 {
+    /** @var list<string> */
+    private array $tempFiles = [];
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        foreach ($this->tempFiles as $file) {
+            @unlink($file);
+        }
+    }
+
     public function testMandatoryFieldRejectsEmptyValue(): void
     {
         $form = $this->createForm([['type' => 'text', 'name' => 'firstname', 'mandatory' => '1']]);
@@ -58,6 +75,25 @@ final class FormGeneratorTypeTest extends TestCase
 
         self::assertFalse($form->isValid());
         self::assertCount(1, $form->get('choice')->getErrors());
+    }
+
+    public function testUploadFieldAcceptsAllowedExtension(): void
+    {
+        $form = $this->createForm([['type' => 'upload', 'name' => 'file', 'extensions' => 'pdf,txt']]);
+
+        $form->submit(['file' => $this->createUpload('document.pdf', "%PDF-1.4\n%%EOF\n")]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+    }
+
+    public function testUploadFieldRejectsOtherExtensions(): void
+    {
+        $form = $this->createForm([['type' => 'upload', 'name' => 'file', 'extensions' => 'pdf,txt']]);
+
+        $form->submit(['file' => $this->createUpload('script.php', '<?php echo 1;')]);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('file')->getErrors());
     }
 
     /**
@@ -100,5 +136,14 @@ final class FormGeneratorTypeTest extends TestCase
             ->addType(new FormGeneratorType($repositoryManager, $builder))
             ->getFormFactory()
             ->create(FormGeneratorType::class, null, ['formId' => 1] + $options);
+    }
+
+    private function createUpload(string $clientName, string $content): UploadedFile
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'upload');
+        file_put_contents($path, $content);
+        $this->tempFiles[] = $path;
+
+        return new UploadedFile($path, $clientName, null, null, true);
     }
 }

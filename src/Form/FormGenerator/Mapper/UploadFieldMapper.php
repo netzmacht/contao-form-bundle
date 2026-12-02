@@ -15,6 +15,8 @@ use Symfony\Component\Validator\Constraints\File;
 
 use function explode;
 use function min;
+use function strtolower;
+use function trim;
 
 /**
  * Class UploadFieldMapper maps the upload form field to the FileType
@@ -59,58 +61,57 @@ final class UploadFieldMapper extends AbstractFieldMapper
     public function getOptions(FormFieldModel $model, FieldTypeBuilder $fieldTypeBuilder, callable $next): array
     {
         $options                  = parent::getOptions($model, $fieldTypeBuilder, $next);
-        $options['constraints'][] = [
-            new File($this->buildConstraintOptions($model)),
-        ];
+        $options['constraints'][] = new File(
+            maxSize: $this->getMaxSize($model),
+            extensions: $this->getAllowedExtensions((string) $model->extensions),
+        );
 
         return $options;
     }
 
     /**
-     * Build the file constraints options.
+     * Get the maximum file size in bytes, null if there is no limit.
      *
      * @param FormFieldModel $model The form field model.
      *
-     * @return array<string,mixed>
+     * @return positive-int|null
      */
-    private function buildConstraintOptions(FormFieldModel $model): array
+    private function getMaxSize(FormFieldModel $model): int|null
     {
-        if ($model->maxlength > 0) {
-            $maxSize = $model->maxlength;
-        } else {
-            $maxSize = min(UploadedFile::getMaxFilesize(), (int) $this->configAdapter->__call('get', ['maxFileSize']));
+        $maxSize = (int) $model->maxlength;
+        if ($maxSize <= 0) {
+            $maxSize = (int) min(
+                UploadedFile::getMaxFilesize(),
+                (int) $this->configAdapter->__call('get', ['maxFileSize']),
+            );
         }
 
-        $options = ['maxSize' => $maxSize];
-
-        if ($model->extensions) {
-            $options['mimeTypes'] = $this->getSupportedMimeTypes($model->extensions);
-        }
-
-        return $options;
+        return $maxSize > 0 ? $maxSize : null;
     }
 
     /**
-     * Get a list of all supported mime types.
+     * Get the allowed file extensions.
+     *
+     * Like the upload field of Contao only the file extension is checked, not the mime type of the file. An extension
+     * mapped to an empty list of mime types skips the mime type check of the file constraint.
      *
      * @param string $extensions Allowed file extensions as csv value.
      *
-     * @return list<string>
-     *
-     * @SuppressWarnings(PHPMD.Superglobals)
+     * @return array<string,list<string>>
      */
-    private function getSupportedMimeTypes(string $extensions): array
+    private function getAllowedExtensions(string $extensions): array
     {
-        $mimeTypes = [];
+        $allowed = [];
 
-        foreach (explode(',', $extensions) as $extension) {
-            if (! isset($GLOBALS['TL_MIME'][$extension])) {
+        foreach (explode(',', strtolower($extensions)) as $extension) {
+            $extension = trim($extension);
+            if ($extension === '') {
                 continue;
             }
 
-            $mimeTypes[] = $GLOBALS['TL_MIME'][$extension];
+            $allowed[$extension] = [];
         }
 
-        return $mimeTypes;
+        return $allowed;
     }
 }
