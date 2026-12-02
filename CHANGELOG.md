@@ -51,6 +51,7 @@
    including the fields of a fieldset. The option was not evaluated so far
  - `DcaFormType` can be used without the option `fields` again, so all fields or the fields filtered by `callback`
    are used. A field given by `fields` which is not defined in the data container throws a meaningful exception
+ - Only the first supporting mapper builds a field of a DCA form
 
 ### Changed (backend theme)
 

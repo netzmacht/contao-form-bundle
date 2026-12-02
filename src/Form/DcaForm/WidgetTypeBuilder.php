@@ -49,6 +49,8 @@ final class WidgetTypeBuilder
             );
 
             $mapper->configure($builder->get($name), $config, $context);
+
+            return;
         }
     }
 }
