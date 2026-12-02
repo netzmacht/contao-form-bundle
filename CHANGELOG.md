@@ -13,6 +13,13 @@
 
 ### Added
 
+ - Support the DCA widgets `listWizard` and `keyValueWizard` by the new form types `ListWizardType` and
+   `KeyValueWizardType`. The data uses the format of Contao, empty entries are removed (for the key value wizard rows
+   without key unless `allowEmptyKeys` is set) and a serialized value of a record is deserialized. The backend form
+   theme uses the `contao--row-wizard` controller of Contao 5.6+ to add, copy, delete and sort the rows. Older
+   versions render an empty row to add an entry per submit
+ - The Twig function `contao_form_backend_icon()` renders an icon of the backend theme in every supported Contao
+   version
  - Support the DCA widgets `inputUnit` and `trbl` by the new form types `InputUnitType` and `TrblType`. The data uses
    the format of Contao (`value`/`unit` and `top`/`right`/`bottom`/`left`/`unit`), a serialized value of a record is
    deserialized. Like Contao, `mandatory`, `rgxp`, `minlength` and `maxlength` apply to every text field and the

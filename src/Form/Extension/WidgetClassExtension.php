@@ -28,6 +28,7 @@ use function implode;
  *
  * The backend form theme renders the dynamic features as Contao does. The view variables chosen and check_all are
  * "stimulus", "legacy" or false, color_picker and autogrow are false if the installed Contao version lacks them.
+ * row_wizard tells whether the contao--row-wizard controller of the list and key value wizards is available.
  */
 final class WidgetClassExtension extends AbstractTypeExtension
 {
@@ -66,6 +67,7 @@ final class WidgetClassExtension extends AbstractTypeExtension
         $view->vars['contaoWidget']['check_all']    = $this->mode($widget['check_all'], $this->features->checkAll());
         $view->vars['contaoWidget']['color_picker'] = $colorPicker;
         $view->vars['contaoWidget']['autogrow']     = $widget['autogrow'] && $this->features->textareaAutogrow();
+        $view->vars['contaoWidget']['row_wizard']   = $this->features->rowWizard();
     }
 
     #[Override]

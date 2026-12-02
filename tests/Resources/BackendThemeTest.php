@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Tests\Resources;
 
+use Contao\CoreBundle\Framework\Adapter;
+use Contao\CoreBundle\Framework\ContaoFramework;
 use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
+use Netzmacht\Contao\Toolkit\Security\Csrf\CsrfTokenProvider;
 use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\Extension\ToggleableFieldsetExtension;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use Netzmacht\ContaoFormBundle\Form\FieldsetType;
 use Netzmacht\ContaoFormBundle\Form\InputUnitType;
+use Netzmacht\ContaoFormBundle\Form\KeyValueWizardType;
+use Netzmacht\ContaoFormBundle\Form\ListWizardType;
 use Netzmacht\ContaoFormBundle\Form\TrblType;
+use Netzmacht\ContaoFormBundle\Twig\TwigExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
@@ -22,6 +28,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormRenderer;
 use Symfony\Component\Form\Forms;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
@@ -70,6 +77,63 @@ final class BackendThemeTest extends TestCase
         }
 
         self::assertStringContainsString('class="tl_select_unit"', $html);
+    }
+
+    public function testRendersListWizardWithRowWizardController(): void
+    {
+        $html = $this->render('5.6.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add('list', ListWizardType::class, ['data' => ['a', 'b']]);
+        });
+
+        self::assertStringContainsString(
+            'class="tl_listwizard" data-controller="contao--row-wizard contao--sortable"',
+            $html,
+        );
+        self::assertStringContainsString('data-contao--row-wizard-name-value="form[list]"', $html);
+        self::assertSame(2, substr_count($html, '<li data-contao--row-wizard-target="row">'));
+        self::assertStringContainsString('name="form[list][1]"', $html);
+        self::assertStringContainsString('data-action="contao--row-wizard#copy contao--scroll-offset#store"', $html);
+        self::assertStringContainsString('[copy.svg]', $html);
+    }
+
+    public function testRendersOneRowOfAnEmptyListWizard(): void
+    {
+        $html = $this->render('5.6.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add('list', ListWizardType::class);
+        });
+
+        self::assertSame(1, substr_count($html, '<li data-contao--row-wizard-target="row">'));
+        self::assertStringContainsString('name="form[list][0]"', $html);
+        self::assertStringNotContainsString('__name__', $html);
+    }
+
+    public function testRendersListWizardWithAnEmptyRowBeforeContao56(): void
+    {
+        $html = $this->render('5.5.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add('list', ListWizardType::class, ['data' => ['a']]);
+        });
+
+        self::assertStringNotContainsString('contao--row-wizard', $html);
+        self::assertStringContainsString('name="form[list][0]"', $html);
+        self::assertStringContainsString('name="form[list][1]"', $html);
+        self::assertStringNotContainsString('[copy.svg]', $html);
+    }
+
+    public function testRendersKeyValueWizardWithRowWizardController(): void
+    {
+        $html = $this->render('5.6.0.0', static function (FormBuilderInterface $builder): void {
+            $builder->add(
+                'pairs',
+                KeyValueWizardType::class,
+                ['data' => [['key' => 'a', 'value' => '1']], 'key_label' => 'Name'],
+            );
+        });
+
+        self::assertStringContainsString('class="tl_key_value_wizard" data-controller="contao--row-wizard"', $html);
+        self::assertStringContainsString('data-contao--row-wizard-name-value="form[pairs]"', $html);
+        self::assertStringContainsString('<th>Name</th>', $html);
+        self::assertStringContainsString('name="form[pairs][0][key]"', $html);
+        self::assertStringContainsString('name="form[pairs][0][value]"', $html);
     }
 
     public function testRendersChoicesControllerForChosenSelect(): void
@@ -220,6 +284,13 @@ final class BackendThemeTest extends TestCase
         $scopeMatcher = $this->createStub(RequestScopeMatcher::class);
         $scopeMatcher->method('isBackendRequest')->willReturn(true);
 
+        $icons = $this->createStub(Adapter::class);
+        $icons->method('__call')->willReturnCallback(
+            static fn (mixed ...$call): string => '[' . $call[1][0] . ']',
+        );
+        $framework = $this->createStub(ContaoFramework::class);
+        $framework->method('getAdapter')->willReturn($icons);
+
         $formFactory = Forms::createFormFactoryBuilder()
             ->addTypeExtension(new WidgetClassExtension($scopeMatcher, new BackendFeatures($contaoVersion)))
             ->addTypeExtension(new ToggleableFieldsetExtension())
@@ -238,6 +309,12 @@ final class BackendThemeTest extends TestCase
         );
         $twig->addExtension(new TranslationExtension());
         $twig->addExtension(new FormExtension());
+        $twig->addExtension(
+            new TwigExtension(
+                new CsrfTokenProvider($this->createStub(CsrfTokenManagerInterface::class), 'token'),
+                $framework,
+            ),
+        );
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([
             FormRenderer::class => static fn () => new FormRenderer(
                 new TwigRendererEngine([$theme], $twig),

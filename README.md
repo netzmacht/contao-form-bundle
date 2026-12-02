@@ -61,6 +61,8 @@ pass the data container driver as callbacks might need them. Following types are
 
  - `checkbox`, `checkboxWizard`
  - `inputUnit`
+ - `keyValueWizard`
+ - `listWizard`
  - `password`
  - `radio`
  - `select`

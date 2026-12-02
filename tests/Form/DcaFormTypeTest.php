@@ -15,6 +15,8 @@ use Netzmacht\Contao\Toolkit\Routing\RequestScopeMatcher;
 use Netzmacht\ContaoFormBundle\Form\BackendFeatures;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\CheckboxWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\InputUnitWidgetMapper;
+use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\KeyValueWizardWidgetMapper;
+use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\ListWizardWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\SelectWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\TextWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\TrblWidgetMapper;
@@ -22,6 +24,8 @@ use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetTypeBuilder;
 use Netzmacht\ContaoFormBundle\Form\DcaFormType;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
 use Netzmacht\ContaoFormBundle\Form\InputUnitType;
+use Netzmacht\ContaoFormBundle\Form\KeyValueWizardType;
+use Netzmacht\ContaoFormBundle\Form\ListWizardType;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Form\ChoiceList\View\ChoiceGroupView;
@@ -272,6 +276,120 @@ final class DcaFormTypeTest extends TestCase
         self::assertCount(1, $form->get('margin')->getErrors());
     }
 
+    public function testListWizardIsMappedToListWizardType(): void
+    {
+        $form = $this->createForm(['list' => ['inputType' => 'listWizard']]);
+
+        self::assertInstanceOf(ListWizardType::class, $form->get('list')->getConfig()->getType()->getInnerType());
+    }
+
+    public function testListWizardDeserializesRecordValue(): void
+    {
+        $form = $this->createForm(
+            ['list' => ['inputType' => 'listWizard']],
+            null,
+            null,
+            ['list' => serialize(['a', 'b'])],
+        );
+
+        self::assertSame(['a', 'b'], $form->get('list')->getData());
+        self::assertCount(2, $form->get('list'));
+    }
+
+    public function testListWizardRemovesEmptyEntries(): void
+    {
+        $form = $this->createForm(['list' => ['inputType' => 'listWizard']]);
+
+        $form->submit(['list' => ['a', '', 'b']]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(['a', 'b'], $form->get('list')->getData());
+    }
+
+    public function testMandatoryListWizardRequiresAnEntry(): void
+    {
+        $form = $this->createForm(['list' => ['inputType' => 'listWizard', 'eval' => ['mandatory' => true]]]);
+
+        $form->submit(['list' => ['']]);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('list')->getErrors());
+    }
+
+    public function testListWizardValidatesEveryEntry(): void
+    {
+        $form = $this->createForm(['list' => ['inputType' => 'listWizard', 'eval' => ['maxlength' => 3]]]);
+
+        $form->submit(['list' => ['abc', 'abcd']]);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('list')->getErrors());
+    }
+
+    public function testKeyValueWizardIsMappedToKeyValueWizardType(): void
+    {
+        $form = $this->createForm(['pairs' => ['inputType' => 'keyValueWizard']]);
+
+        self::assertInstanceOf(
+            KeyValueWizardType::class,
+            $form->get('pairs')->getConfig()->getType()->getInnerType(),
+        );
+    }
+
+    public function testKeyValueWizardRemovesRowsWithoutKey(): void
+    {
+        $form = $this->createForm(['pairs' => ['inputType' => 'keyValueWizard']]);
+
+        $form->submit(
+            [
+                'pairs' => [
+                    ['key' => ' a ', 'value' => ' 1 '],
+                    ['key' => '', 'value' => '2'],
+                    ['key' => 'c', 'value' => ''],
+                ],
+            ],
+        );
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame(
+            [['key' => 'a', 'value' => '1'], ['key' => 'c', 'value' => '']],
+            $form->get('pairs')->getData(),
+        );
+    }
+
+    public function testKeyValueWizardKeepsRowsWithoutKeyIfAllowed(): void
+    {
+        $form = $this->createForm(
+            ['pairs' => ['inputType' => 'keyValueWizard', 'eval' => ['allowEmptyKeys' => true]]],
+        );
+
+        $form->submit(['pairs' => [['key' => '', 'value' => '2'], ['key' => '', 'value' => '']]]);
+
+        self::assertSame([['key' => '', 'value' => '2']], $form->get('pairs')->getData());
+    }
+
+    public function testKeyValueWizardDeserializesRecordValue(): void
+    {
+        $form = $this->createForm(
+            ['pairs' => ['inputType' => 'keyValueWizard']],
+            null,
+            null,
+            ['pairs' => serialize([['key' => 'a', 'value' => '1']])],
+        );
+
+        self::assertSame('a', $form->get('pairs')->get('0')->get('key')->getData());
+    }
+
+    public function testMandatoryKeyValueWizardRequiresARowWithKey(): void
+    {
+        $form = $this->createForm(['pairs' => ['inputType' => 'keyValueWizard', 'eval' => ['mandatory' => true]]]);
+
+        $form->submit(['pairs' => [['key' => '', 'value' => '1']]]);
+
+        self::assertFalse($form->isValid());
+        self::assertCount(1, $form->get('pairs')->getErrors());
+    }
+
     public function testOptionsCallbackKeepsGroups(): void
     {
         $form = $this->createForm(
@@ -437,6 +555,8 @@ final class DcaFormTypeTest extends TestCase
                 new TextWidgetMapper($framework),
                 new InputUnitWidgetMapper($framework, $invoker),
                 new TrblWidgetMapper($framework, $invoker),
+                new ListWizardWidgetMapper($framework),
+                new KeyValueWizardWidgetMapper($framework),
             ],
         );
 

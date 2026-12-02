@@ -17,6 +17,7 @@ use function version_compare;
  *
  *  - contao--toggle-fieldset and contao--scroll-offset: Contao 5.3
  *  - contao--choices (eval.chosen) and contao--color-picker (eval.colorpicker): Contao 5.5
+ *  - contao--row-wizard (list and key value wizards): Contao 5.6
  *  - contao--check-all (select all of a checkbox list) and contao--textarea-autogrow: Contao 5.7
  *
  * If the version is unknown, e.g. a branch without alias, all features are enabled. Without the controller the markup
@@ -74,6 +75,12 @@ final readonly class BackendFeatures
     public function textareaAutogrow(): bool
     {
         return $this->isAtLeast('5.7');
+    }
+
+    /** Whether the contao--row-wizard controller of the list and key value wizards is available. */
+    public function rowWizard(): bool
+    {
+        return $this->isAtLeast('5.6');
     }
 
     private function isAtLeast(string $version): bool

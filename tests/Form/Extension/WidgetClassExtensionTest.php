@@ -17,6 +17,16 @@ use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 
 final class WidgetClassExtensionTest extends TestCase
 {
+    public function testPassesWhetherTheRowWizardControllerIsAvailable(): void
+    {
+        self::assertTrue(
+            $this->formFactory('5.6.0.0')->create(ChoiceType::class)->createView()->vars['contaoWidget']['row_wizard'],
+        );
+        self::assertFalse(
+            $this->formFactory('5.5.0.0')->create(ChoiceType::class)->createView()->vars['contaoWidget']['row_wizard'],
+        );
+    }
+
     public function testDynamicFeaturesAreDisabledByDefault(): void
     {
         $view = $this->formFactory('5.7.0.0')->create(ChoiceType::class)->createView();

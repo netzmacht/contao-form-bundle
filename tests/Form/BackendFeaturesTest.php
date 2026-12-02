@@ -43,6 +43,22 @@ final class BackendFeaturesTest extends TestCase
         self::assertSame($autogrow, $features->textareaAutogrow());
     }
 
+    /** @return iterable<string, array{string|null, bool}> */
+    public static function rowWizardVersions(): iterable
+    {
+        yield 'Contao 5.3' => ['5.3.42.0', false];
+        yield 'Contao 5.5' => ['5.5.0.0', false];
+        yield 'Contao 5.6' => ['5.6.0.0', true];
+        yield 'Contao 5.7' => ['5.7.0.0', true];
+        yield 'unknown version' => [null, true];
+    }
+
+    #[DataProvider('rowWizardVersions')]
+    public function testRowWizardControllerIsAvailableSinceContao56(string|null $version, bool $rowWizard): void
+    {
+        self::assertSame($rowWizard, (new BackendFeatures($version))->rowWizard());
+    }
+
     public function testReadsTheInstalledContaoVersion(): void
     {
         $version = (string) InstalledVersions::getVersion('contao/core-bundle');

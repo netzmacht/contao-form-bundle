@@ -40,6 +40,8 @@ final class NetzmachtContaoFormExtensionTest extends TestCase
         self::assertContains('netzmacht.contao_form.dca_form.mapper.text', $mappers);
         self::assertContains('netzmacht.contao_form.dca_form.mapper.input_unit', $mappers);
         self::assertContains('netzmacht.contao_form.dca_form.mapper.trbl', $mappers);
+        self::assertContains('netzmacht.contao_form.dca_form.mapper.list_wizard', $mappers);
+        self::assertContains('netzmacht.contao_form.dca_form.mapper.key_value_wizard', $mappers);
     }
 
     /**

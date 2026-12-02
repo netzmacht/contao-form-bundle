@@ -35,6 +35,20 @@ services:
     tags:
       - { name: netzmacht.contao_form.dca_form.mapper }
 
+  netzmacht.contao_form.dca_form.mapper.key_value_wizard:
+    class: Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\KeyValueWizardWidgetMapper
+    arguments:
+      - '@contao.framework'
+    tags:
+      - { name: netzmacht.contao_form.dca_form.mapper }
+
+  netzmacht.contao_form.dca_form.mapper.list_wizard:
+    class: Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\ListWizardWidgetMapper
+    arguments:
+      - '@contao.framework'
+    tags:
+      - { name: netzmacht.contao_form.dca_form.mapper }
+
   netzmacht.contao_form.dca_form.mapper.multiple_checkboxes:
     class: Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\MultipleCheckboxesWizard
     arguments:
