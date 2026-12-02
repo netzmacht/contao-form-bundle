@@ -22,6 +22,22 @@ final class FieldTypeBuilder
     }
 
     /**
+     * Check if any mapper supports the form field.
+     *
+     * @param FormFieldModel $fieldModel The field model.
+     */
+    public function supports(FormFieldModel $fieldModel): bool
+    {
+        foreach ($this->mappers as $mapper) {
+            if ($mapper->supports($fieldModel)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Build the form field type.
      *
      * @param FormFieldModel $fieldModel The field model.

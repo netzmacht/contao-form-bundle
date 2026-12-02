@@ -47,6 +47,8 @@
  - A form generator form with an upload field could not be created as the `File` constraint was nested in an array.
    Like Contao, the allowed extensions of the upload field are checked by the `extensions` option of the `File`
    constraint, the mime type of the file is not checked
+ - The option `ignoreUnsupported: false` of the `FormGeneratorType` throws an exception for an unsupported form field,
+   including the fields of a fieldset. The option was not evaluated so far
 
 ### Changed (backend theme)
 

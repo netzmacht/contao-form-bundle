@@ -19,6 +19,7 @@ use Netzmacht\ContaoFormBundle\Form\FormGeneratorType;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\ModelFactory;
 use Override;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Form\Extension\HttpFoundation\HttpFoundationExtension;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormInterface;
@@ -94,6 +95,53 @@ final class FormGeneratorTypeTest extends TestCase
 
         self::assertFalse($form->isValid());
         self::assertCount(1, $form->get('file')->getErrors());
+    }
+
+    public function testUnsupportedFieldsAreIgnoredByDefault(): void
+    {
+        $form = $this->createForm([['type' => 'unknown', 'name' => 'foo'], ['type' => 'text', 'name' => 'bar']]);
+
+        self::assertFalse($form->has('foo'));
+        self::assertTrue($form->has('bar'));
+    }
+
+    public function testUnsupportedFieldThrowsIfNotIgnored(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unsupported form field type "unknown" of form field ID 1');
+
+        $this->createForm([['type' => 'unknown', 'name' => 'foo']], ['ignoreUnsupported' => false]);
+    }
+
+    public function testFieldsetsAreSupportedIfUnsupportedFieldsAreNotIgnored(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'fieldsetStart'], ['type' => 'text', 'name' => 'bar'], ['type' => 'fieldsetStop']],
+            ['ignoreUnsupported' => false],
+        );
+
+        self::assertTrue($form->get('fieldset_1')->has('bar'));
+    }
+
+    public function testUnsupportedFieldInsideFieldsetThrowsIfNotIgnored(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unsupported form field type "unknown" of form field ID 2');
+
+        $this->createForm(
+            [['type' => 'fieldsetStart'], ['type' => 'unknown', 'name' => 'foo'], ['type' => 'fieldsetStop']],
+            ['ignoreUnsupported' => false],
+        );
+    }
+
+    public function testIgnoredFieldTypesDoNotThrow(): void
+    {
+        $form = $this->createForm(
+            [['type' => 'unknown', 'name' => 'foo']],
+            ['ignoreUnsupported' => false, 'ignore' => ['unknown']],
+        );
+
+        self::assertFalse($form->has('foo'));
     }
 
     /**

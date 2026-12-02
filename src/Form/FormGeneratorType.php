@@ -46,6 +46,8 @@ final class FormGeneratorType extends AbstractType
                 'ignore'            => [],
             ],
         );
+        $resolver->setAllowedTypes('ignoreUnsupported', 'bool');
+        $resolver->setAllowedTypes('ignore', 'string[]');
 
         $resolver->setRequired(['formId']);
     }
@@ -60,7 +62,11 @@ final class FormGeneratorType extends AbstractType
         $this->applyFormModelSettings($formModel, $builder);
 
         $formFields = $this->loadFormFields($formId);
-        $next       = $this->createNextCallback($formFields);
+        if (! $options['ignoreUnsupported']) {
+            $this->guardSupportedFormFields($formFields, $options['ignore']);
+        }
+
+        $next = $this->createNextCallback($formFields);
 
         while (($formField = $next())) {
             if (in_array($formField->type, $options['ignore'], true)) {
@@ -105,6 +111,42 @@ final class FormGeneratorType extends AbstractType
         }
 
         $builder->setAttribute('class', $attributes[1]);
+    }
+
+    /**
+     * Guard that every form field is supported, including the fields of a fieldset.
+     *
+     * The end of a fieldset is consumed by the fieldset mapper and needs no mapper of its own.
+     *
+     * @param FormFieldModel[] $formFields The form fields.
+     * @param list<string>     $ignore     Ignored form field types.
+     *
+     * @throws RuntimeException When a form field is not supported.
+     */
+    private function guardSupportedFormFields(array $formFields, array $ignore): void
+    {
+        foreach ($formFields as $formField) {
+            if (in_array($formField->type, $ignore, true) || $this->isFieldsetEnd($formField)) {
+                continue;
+            }
+
+            if (! $this->fieldTypeBuilder->supports($formField)) {
+                throw new RuntimeException(
+                    sprintf('Unsupported form field type "%s" of form field ID %s', $formField->type, $formField->id),
+                );
+            }
+        }
+    }
+
+    /**
+     * Check if the form field marks the end of a fieldset.
+     *
+     * @param FormFieldModel $formField The form field.
+     */
+    private function isFieldsetEnd(FormFieldModel $formField): bool
+    {
+        return $formField->type === 'fieldsetStop'
+            || ($formField->type === 'fieldset' && $formField->fsType === 'fsStop');
     }
 
     /**
