@@ -30,6 +30,12 @@
 
  - The `Rgxp` constraint accepts named arguments, passing an options array is still supported
  - Use named arguments for the `Length` constraint
+ - The fields of the `FieldsetType` option `fields` pass their options by the key `options`
+
+### Deprecated
+
+ - Passing the options of a field of the `FieldsetType` option `fields` by the key `attr` is deprecated, use
+   `options` instead
 
 ### Fixed
 

@@ -13,6 +13,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 use function is_array;
 use function is_callable;
+use function trigger_deprecation;
 
 /**
  * Originally a part of https://github.com/adamquaile/AdamQuaileFieldsetBundle by Adam Quaile
@@ -45,7 +46,7 @@ final class FieldsetType extends AbstractType
             $options['fields']($builder);
         } elseif (is_array($options['fields'])) {
             foreach ($options['fields'] as $field) {
-                $builder->add($field['name'], $field['type'], $field['attr']);
+                $builder->add($field['name'], $field['type'], $this->getFieldOptions($field));
             }
         }
     }
@@ -64,5 +65,32 @@ final class FieldsetType extends AbstractType
     public function getName(): string
     {
         return 'fieldset';
+    }
+
+    /**
+     * Get the options of a field. The key "attr" is supported for backward compatibility.
+     *
+     * @param array<string,mixed> $field The field configuration.
+     *
+     * @return array<string,mixed>
+     */
+    private function getFieldOptions(array $field): array
+    {
+        if (isset($field['options'])) {
+            return $field['options'];
+        }
+
+        if (! isset($field['attr'])) {
+            return [];
+        }
+
+        trigger_deprecation(
+            'netzmacht/contao-form-bundle',
+            '2.1',
+            'Passing the options of the field "%s" of a fieldset as "attr" is deprecated, use "options" instead.',
+            $field['name'],
+        );
+
+        return $field['attr'];
     }
 }

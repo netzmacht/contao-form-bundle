@@ -28,10 +28,14 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Validation;
 
 use function file_put_contents;
+use function restore_error_handler;
 use function serialize;
+use function set_error_handler;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
+
+use const E_USER_DEPRECATED;
 
 final class FormGeneratorTypeTest extends TestCase
 {
@@ -121,6 +125,34 @@ final class FormGeneratorTypeTest extends TestCase
         );
 
         self::assertTrue($form->get('fieldset_1')->has('bar'));
+    }
+
+    public function testFieldsetPassesFieldOptionsWithoutDeprecation(): void
+    {
+        $deprecations = [];
+        set_error_handler(
+            static function (mixed ...$error) use (&$deprecations): bool {
+                $deprecations[] = $error[1];
+
+                return true;
+            },
+            E_USER_DEPRECATED,
+        );
+
+        try {
+            $form = $this->createForm(
+                [
+                    ['type' => 'fieldsetStart'],
+                    ['type' => 'text', 'name' => 'bar', 'label' => 'Bar'],
+                    ['type' => 'fieldsetStop'],
+                ],
+            );
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame([], $deprecations);
+        self::assertSame('Bar', $form->get('fieldset_1')->get('bar')->getConfig()->getOption('label'));
     }
 
     public function testUnsupportedFieldInsideFieldsetThrowsIfNotIgnored(): void

@@ -69,7 +69,7 @@ final class FieldsetFieldMapper implements FormFieldMapper
             $options['fields'][] = [
                 'name' => $field['name'],
                 'type' => $field['type'],
-                'attr' => $field['options'],
+                'options' => $field['options'],
             ];
         }
 
