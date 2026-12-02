@@ -3,3 +3,21 @@
     {{ form.vars.html|raw }}
     {% if form.vars.class %}</div>{% endif %}
 {% endblock %}
+
+{# Spam protection by Altcha like the altcha form field of Contao (Contao 5.4+) #}
+{% block contao_altcha_widget -%}
+    <noscript><p class="warning">{{ 'ERR.altchaJavaScriptRequired'|trans({}, 'contao_default') }}</p></noscript>
+    {% if altcha_secure %}
+        <link rel="stylesheet" href="{{ altcha_style_url }}">
+        <script src="{{ altcha_script_url }}" type="module"></script>
+        <altcha-widget
+            {%- for name, value in altcha_attributes -%}
+                {%- if value is same as(true) %} {{ name }}
+                {%- elseif value is not same as(false) and value is not null %} {{ name }}="{{ value }}"
+                {%- endif -%}
+            {%- endfor -%}
+        ></altcha-widget>
+    {% else %}
+        <p class="error">{{ 'ERR.altchaInsecureConnection'|trans({}, 'contao_default') }}</p>
+    {% endif %}
+{%- endblock contao_altcha_widget %}

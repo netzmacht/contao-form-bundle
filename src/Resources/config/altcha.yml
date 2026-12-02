@@ -1,0 +1,30 @@
+# Altcha is supported since Contao 5.4, the services are only loaded if the Altcha service of Contao exists
+services:
+  _defaults:
+    autoconfigure: false
+    autowire: false
+    public: false
+
+  netzmacht.contao_form.form_type.altcha:
+    class: Netzmacht\ContaoFormBundle\Form\AltchaType
+    arguments:
+      - '@contao.altcha'
+      - '@router'
+      - '@assets.packages'
+      - '@request_stack'
+      - '@translator'
+    tags:
+      - { name: form.type }
+
+  netzmacht.contao_form.altcha_validator:
+    class: Netzmacht\ContaoFormBundle\Validator\Constraints\AltchaValidator
+    arguments:
+      - '@contao.altcha'
+      - '@translator'
+    tags:
+      - 'validator.constraint_validator'
+
+  netzmacht.contao_form.form_generator.mapper.altcha:
+    class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\AltchaFieldMapper
+    tags:
+      - { name: netzmacht.contao_form.form_generator.mapper }
