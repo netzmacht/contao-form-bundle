@@ -72,6 +72,8 @@
    choices are indexed by value and labelled by the `choice_label` option
  - `UploadHandler` does not overwrite a file uploaded in the same request if `doNotOverwrite` is enabled. The cached
    folder scan missed files stored before, so a third file with the same name overwrote the second one
+ - `UploadHandler` synchronizes a stored file with the DBAFS again. `Dbafs::shouldBeSynchronized()` got the absolute
+   path of the folder instead of the path of the file relative to the project, so files were never synchronized
 
 ### Changed (backend theme)
 

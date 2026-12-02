@@ -105,6 +105,34 @@ final class UploadHandlerTest extends TestCase
         self::assertSame(['file' => ['path' => 'files/uploads/a.pdf', 'model' => null]], $data);
     }
 
+    public function testSynchronizesStoredFileWithTheDbafs(): void
+    {
+        $model = ModelFactory::create(FilesModel::class, ['path' => 'files/uploads/document.pdf']);
+        $calls = [];
+        $dbafs = static function (string $method, array $arguments) use ($model, &$calls): mixed {
+            $calls[] = [$method, $arguments];
+
+            return match ($method) {
+                'shouldBeSynchronized' => $arguments === ['files/uploads/document.pdf'],
+                'addResource' => $model,
+                default => null,
+            };
+        };
+
+        $result = $this->createHandler(null, new TestLogger(), $dbafs)
+            ->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));
+
+        self::assertSame(['path' => 'files/uploads/document.pdf', 'model' => $model], $result);
+        self::assertSame(
+            [
+                ['shouldBeSynchronized', ['files/uploads/document.pdf']],
+                ['addResource', ['files/uploads/document.pdf']],
+                ['updateFolderHashes', ['files/uploads']],
+            ],
+            $calls,
+        );
+    }
+
     public function testLogsUploadToContaoFilesChannel(): void
     {
         $logger = new TestLogger();
@@ -125,6 +153,7 @@ final class UploadHandlerTest extends TestCase
     private function createHandler(
         FormFieldModel|null $formField = null,
         TestLogger $logger = new TestLogger(),
+        callable|null $dbafs = null,
     ): UploadHandler {
         $filesRepository = $this->createStub(ContaoRepository::class);
         $filesRepository->method('findBy')->willReturn(
@@ -139,11 +168,11 @@ final class UploadHandlerTest extends TestCase
         $repositoryManager = $this->createStub(RepositoryManager::class);
         $repositoryManager->method('getRepository')->willReturn($filesRepository);
 
-        $dbafs = $this->createStub(Adapter::class);
-        $dbafs->method('__call')->willReturn(false);
+        $dbafsAdapter = $this->createStub(Adapter::class);
+        $dbafsAdapter->method('__call')->willReturnCallback($dbafs ?? static fn (): bool => false);
 
         $framework = $this->createStub(ContaoFramework::class);
-        $framework->method('getAdapter')->willReturn($dbafs);
+        $framework->method('getAdapter')->willReturn($dbafsAdapter);
 
         return new UploadHandler(
             $repositoryManager,

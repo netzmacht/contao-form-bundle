@@ -101,7 +101,7 @@ final class UploadHandler
         $filePath  = Path::makeRelative($target->getRealPath(), $this->projectDir);
         $fileModel = null;
 
-        if ($dbafs->__call('shouldBeSynchronized', [$target->getPath()])) {
+        if ($dbafs->__call('shouldBeSynchronized', [$filePath])) {
             $repository = $this->repositoryManager->getRepository(FilesModel::class);
             assert($repository instanceof ContaoRepository);
             $fileModel = $repository->__call('findByPath', [$filePath]);
