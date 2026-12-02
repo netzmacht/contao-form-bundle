@@ -31,12 +31,9 @@ final class UploadHandlerTest extends TestCase
 {
     private string $projectDir = '';
 
-    private TestLogger $logger;
-
     #[Override]
     protected function setUp(): void
     {
-        $this->logger     = new TestLogger();
         $this->projectDir = sys_get_temp_dir() . '/' . uniqid('upload-handler-', true);
         mkdir($this->projectDir . '/files/uploads', 0777, true);
     }
@@ -83,9 +80,10 @@ final class UploadHandlerTest extends TestCase
 
     public function testLogsUploadToContaoFilesChannel(): void
     {
-        $this->createHandler()->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));
+        $logger = new TestLogger();
+        $this->createHandler($logger)->handleFormField($this->fieldModel(), $this->createUpload('document.pdf'));
 
-        self::assertSame([['info', 'File "files/uploads/document.pdf" has been uploaded', []]], $this->logger->logs);
+        self::assertSame([['info', 'File "files/uploads/document.pdf" has been uploaded', []]], $logger->logs);
     }
 
     /** @param array<string,mixed> $row */
@@ -97,7 +95,7 @@ final class UploadHandlerTest extends TestCase
         );
     }
 
-    private function createHandler(): UploadHandler
+    private function createHandler(TestLogger $logger = new TestLogger()): UploadHandler
     {
         $filesRepository = $this->createStub(ContaoRepository::class);
         $filesRepository->method('__call')->willReturnCallback(
@@ -120,7 +118,7 @@ final class UploadHandlerTest extends TestCase
             new UploadFieldMapper($this->createStub(Adapter::class)),
             new Filesystem(),
             $framework,
-            $this->logger,
+            $logger,
             $this->projectDir,
             $this->createStub(TokenChecker::class),
         );

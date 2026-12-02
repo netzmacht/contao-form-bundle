@@ -37,8 +37,7 @@
     "symfony/security-csrf": "^6.4 || ^7.4",
     "symfony/translation-contracts": "^3.0",
     "symfony/validator": "^6.4 || ^7.4",
-    "twig/twig": "^3.0",
-    "webmozart/path-util": "^2.3"
+    "twig/twig": "^3.0"
   },
   "require-dev": {
     "contao/manager-plugin": "^2.1",

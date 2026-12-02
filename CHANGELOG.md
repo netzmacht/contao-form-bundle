@@ -80,6 +80,7 @@
 ### Removed
 
  - Remove the obsolete `getExtendedType()` methods of the form type extensions, `getExtendedTypes()` is used instead
+ - Remove the dependency `webmozart/path-util` which is abandoned, `symfony/filesystem` is used instead
  - Remove the `HelpMessageExtension` and its service `netzmacht.contao_form.extension.help_message`. The `help`
    option is provided by Symfony itself, the view variable `help` is `null` instead of `''` if no help is given
 
