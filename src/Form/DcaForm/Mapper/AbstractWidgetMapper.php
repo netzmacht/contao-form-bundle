@@ -138,7 +138,7 @@ abstract class AbstractWidgetMapper implements WidgetMapper
         }
 
         $minLength = (int) ($config['eval']['minlength'] ?? 0);
-        if ($this->options['minlength'] && isset($config['eval']['minlength']) && $minLength >= 0) {
+        if ($this->options['minlength'] && $minLength > 0) {
             $options['attr']['minlength'] = $config['eval']['minlength'];
             $options['constraints'][]     = new Length(min: $minLength);
         }

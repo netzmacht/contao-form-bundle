@@ -53,6 +53,7 @@
    are used. A field given by `fields` which is not defined in the data container throws a meaningful exception
  - Only the first supporting mapper builds a field of a DCA form
  - Fields of a DCA form without a `sql` definition caused a warning if their value was `null`
+ - `eval.minlength` of `0` adds no `minlength` attribute and constraint to a DCA form field
 
 ### Changed (backend theme)
 

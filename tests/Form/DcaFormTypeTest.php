@@ -97,6 +97,13 @@ final class DcaFormTypeTest extends TestCase
         self::assertSame('', $form->get('name')->getData());
     }
 
+    public function testMinlengthOfZeroAddsNoAttribute(): void
+    {
+        $form = $this->createForm(['name' => ['inputType' => 'text', 'eval' => ['minlength' => 0]]]);
+
+        self::assertArrayNotHasKey('minlength', $form->get('name')->getConfig()->getOption('attr'));
+    }
+
     /**
      * @param array<string,array<string,mixed>> $fields
      * @param array<string,mixed>|null          $options Form options. If null, all fields are passed.
