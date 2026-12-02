@@ -87,6 +87,16 @@ final class DcaFormTypeTest extends TestCase
         $this->createForm(['name' => ['inputType' => 'text']], ['fields' => ['missing']]);
     }
 
+    public function testEmptyValueOfFieldWithoutSqlDefinition(): void
+    {
+        $form = $this->createForm(['name' => ['inputType' => 'text', 'eval' => ['nullIfEmpty' => true]]]);
+
+        $form->submit(['name' => '']);
+
+        self::assertTrue($form->isValid());
+        self::assertSame('', $form->get('name')->getData());
+    }
+
     /**
      * @param array<string,array<string,mixed>> $fields
      * @param array<string,mixed>|null          $options Form options. If null, all fields are passed.

@@ -188,7 +188,7 @@ abstract class AbstractWidgetMapper implements WidgetMapper
 
                         return $this->framework
                             ->getAdapter(Widget::class)
-                            ->__call('getEmptyValueByFieldType', [$config['sql']]);
+                            ->__call('getEmptyValueByFieldType', [$config['sql'] ?? null]);
                     }
 
                     return $value;
