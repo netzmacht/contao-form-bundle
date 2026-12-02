@@ -9,6 +9,7 @@ use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Security\Authentication\Token\TokenChecker;
 use Contao\FilesModel;
 use Contao\FormFieldModel;
+use Contao\FrontendUser;
 use Contao\Model\Collection;
 use Netzmacht\Contao\Toolkit\Data\Model\ContaoRepository;
 use Netzmacht\Contao\Toolkit\Data\Model\RepositoryManager;
@@ -18,6 +19,7 @@ use Netzmacht\ContaoFormBundle\Tests\Fixtures\ModelFactory;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\TestLogger;
 use Override;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -133,6 +135,24 @@ final class UploadHandlerTest extends TestCase
         );
     }
 
+    public function testStoresFileInHomeDirectoryOfTheFrontendUser(): void
+    {
+        mkdir($this->projectDir . '/files/home');
+
+        $result = $this->createHandler(user: $this->frontendUser(['assignDir' => '1', 'homeDir' => 'home']))
+            ->handleFormField($this->fieldModel(['useHomeDir' => '1']), $this->createUpload('document.pdf'));
+
+        self::assertSame(['path' => 'files/home/document.pdf', 'model' => null], $result);
+    }
+
+    public function testStoresFileInUploadFolderIfFrontendUserHasNoHomeDirectory(): void
+    {
+        $result = $this->createHandler(user: $this->frontendUser(['assignDir' => '1', 'homeDir' => null]))
+            ->handleFormField($this->fieldModel(['useHomeDir' => '1']), $this->createUpload('document.pdf'));
+
+        self::assertSame(['path' => 'files/uploads/document.pdf', 'model' => null], $result);
+    }
+
     public function testLogsUploadToContaoFilesChannel(): void
     {
         $logger = new TestLogger();
@@ -154,15 +174,18 @@ final class UploadHandlerTest extends TestCase
         FormFieldModel|null $formField = null,
         TestLogger $logger = new TestLogger(),
         callable|null $dbafs = null,
+        FrontendUser|null $user = null,
     ): UploadHandler {
         $filesRepository = $this->createStub(ContaoRepository::class);
         $filesRepository->method('findBy')->willReturn(
             $formField === null ? null : new Collection([$formField], 'tl_form_field'),
         );
         $filesRepository->method('__call')->willReturnCallback(
-            static fn (string $method): FilesModel|null => $method === 'findByUuid'
-                ? ModelFactory::create(FilesModel::class, ['path' => 'files/uploads'])
-                : null,
+            static fn (string $method, array $arguments): FilesModel|null => match ([$method, $arguments]) {
+                ['findByUuid', ['uuid']] => ModelFactory::create(FilesModel::class, ['path' => 'files/uploads']),
+                ['findByUuid', ['home']] => ModelFactory::create(FilesModel::class, ['path' => 'files/home']),
+                default => null,
+            },
         );
 
         $repositoryManager = $this->createStub(RepositoryManager::class);
@@ -173,6 +196,10 @@ final class UploadHandlerTest extends TestCase
 
         $framework = $this->createStub(ContaoFramework::class);
         $framework->method('getAdapter')->willReturn($dbafsAdapter);
+        $framework->method('createInstance')->willReturn($user);
+
+        $tokenChecker = $this->createStub(TokenChecker::class);
+        $tokenChecker->method('hasFrontendUser')->willReturn($user !== null);
 
         return new UploadHandler(
             $repositoryManager,
@@ -181,7 +208,7 @@ final class UploadHandlerTest extends TestCase
             $framework,
             $logger,
             $this->projectDir,
-            $this->createStub(TokenChecker::class),
+            $tokenChecker,
         );
     }
 
@@ -191,5 +218,15 @@ final class UploadHandlerTest extends TestCase
         file_put_contents($path, "%PDF-1.4\n%%EOF\n");
 
         return new UploadedFile($path, $clientName, null, null, true);
+    }
+
+    /** @param array<string,mixed> $data */
+    private function frontendUser(array $data): FrontendUser
+    {
+        $reflection = new ReflectionClass(FrontendUser::class);
+        $user       = $reflection->newInstanceWithoutConstructor();
+        $reflection->getProperty('arrData')->setValue($user, $data);
+
+        return $user;
     }
 }

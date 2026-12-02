@@ -74,6 +74,8 @@
    folder scan missed files stored before, so a third file with the same name overwrote the second one
  - `UploadHandler` synchronizes a stored file with the DBAFS again. `Dbafs::shouldBeSynchronized()` got the absolute
    path of the folder instead of the path of the file relative to the project, so files were never synchronized
+ - `UploadHandler` stores a file in the upload folder if `useHomeDir` is enabled but the frontend user has no home
+   directory, like Contao does. An exception was thrown so far
 
 ### Changed (backend theme)
 
