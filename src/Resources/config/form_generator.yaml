@@ -1,6 +1,7 @@
+# yaml-language-server: $schema=../../../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 services:
   _defaults:
-    autoconfigure: false
+    autoconfigure: true
     autowire: false
     public: false
 
@@ -9,8 +10,6 @@ services:
     arguments:
       - '@netzmacht.contao_toolkit.repository_manager'
       - '@netzmacht.contao_form.form_generator.type_builder'
-    tags:
-      - { name: form.type }
 
   netzmacht.contao_form.form_generator.upload_handler:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\UploadHandler
@@ -25,75 +24,49 @@ services:
 
   netzmacht.contao_form.form_generator.mapper.checkbox:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\CheckboxFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.fieldset:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\FieldsetFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.hidden:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\HiddenFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.password:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\PasswordFieldMapper
     arguments:
       - '@translator'
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.radio:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\RadioFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.range:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\RangeFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.select:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\SelectFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.submit:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\SubmitFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.textarea:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\TextareaFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.text:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\TextFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.explanation:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\ExplanationFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.html:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\HtmlFieldMapper
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.mapper.upload:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\Mapper\UploadFieldMapper
     arguments:
       - '@netzmacht.contao_toolkit.contao.config_adapter'
-    tags:
-      - { name: netzmacht.contao_form.form_generator.mapper }
 
   netzmacht.contao_form.form_generator.type_builder:
     class: Netzmacht\ContaoFormBundle\Form\FormGenerator\FieldTypeBuilder
     arguments:
-      - !tagged_iterator 'netzmacht.contao_form.form_generator.mapper'
+      - !tagged_iterator netzmacht.contao_form.form_generator.mapper
       - '@contao.insert_tag.parser'

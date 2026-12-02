@@ -25,9 +25,9 @@ final class NetzmachtContaoFormExtension extends Extension
             new FileLocator(dirname(__DIR__) . '/Resources/config'),
         );
 
-        $loader->load('services.yml');
-        $loader->load('form_generator.yml');
-        $loader->load('dca_form.yml');
+        $loader->load('services.yaml');
+        $loader->load('form_generator.yaml');
+        $loader->load('dca_form.yaml');
 
         // Mappers of an application are registered by implementing the interface. The mappers are checked by their
         // priority (#[AsTaggedItem(priority: 10)] or the priority of the tag), the first supporting one is used. The

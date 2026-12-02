@@ -1,64 +1,49 @@
+# yaml-language-server: $schema=../../../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 services:
+  _defaults:
+    autoconfigure: true
+    autowire: false
+    public: false
+
   netzmacht.contao_form.form_type.html:
     class: Netzmacht\ContaoFormBundle\Form\HtmlType
-    arguments: []
-    tags:
-      - { name: form.type, alias: html }
 
   netzmacht.contao_form.form_type.request_token:
     class: Netzmacht\ContaoFormBundle\Form\ContaoRequestTokenType
     arguments:
       - '@netzmacht.contao_toolkit.csrf.token_provider'
-    tags:
-      - { name: form.type, alias: contao_request_token }
 
   netzmacht.contao_form.form_type.fieldset:
     class: Netzmacht\ContaoFormBundle\Form\FieldsetType
-    tags:
-      - { name: form.type, alias: contao_fieldset }
 
   netzmacht.contao_form.form_type.input_unit:
     class: Netzmacht\ContaoFormBundle\Form\InputUnitType
-    tags:
-      - { name: form.type }
 
   netzmacht.contao_form.form_type.key_value_wizard:
     class: Netzmacht\ContaoFormBundle\Form\KeyValueWizardType
-    tags:
-      - { name: form.type }
 
   netzmacht.contao_form.form_type.list_wizard:
     class: Netzmacht\ContaoFormBundle\Form\ListWizardType
-    tags:
-      - { name: form.type }
 
   netzmacht.contao_form.extension.widget_class:
     class: Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension
     arguments:
       - '@contao.routing.scope_matcher'
-    tags:
-      - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\FormType }
 
   netzmacht.contao_form.extension.rte:
     class: Netzmacht\ContaoFormBundle\Form\Extension\RichTextExtension
     arguments:
       - '@contao.picker.builder'
       - '@contao.routing.scope_matcher'
-    tags:
-      - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\TextareaType }
 
   netzmacht.contao_form.extension.contao_request_token:
     class: Netzmacht\ContaoFormBundle\Form\Extension\ContaoRequestTokenExtension
     arguments:
       - '@contao.routing.scope_matcher'
       - '@request_stack'
-    tags:
-      - { name: form.type_extension, extended_type: Symfony\Component\Form\Extension\Core\Type\FormType }
 
   netzmacht.contao_form.extension.toggleable_fieldset:
     class: Netzmacht\ContaoFormBundle\Form\Extension\ToggleableFieldsetExtension
-    tags:
-      - { name: form.type_extension, extended_type: Netzmacht\ContaoFormBundle\Form\FieldsetType }
 
   netzmacht.contao_form.input_filter:
     class: Netzmacht\ContaoFormBundle\Filter\ContaoInputFilter
@@ -71,8 +56,6 @@ services:
     class: Netzmacht\ContaoFormBundle\Twig\TwigExtension
     arguments:
       - '@netzmacht.contao_toolkit.csrf.token_provider'
-    tags:
-      - 'twig.extension'
 
   netzmacht.contao_form.rgxp_validator:
     class: Netzmacht\ContaoFormBundle\Validator\Constraints\RgxpValidator
@@ -80,12 +63,8 @@ services:
       - '@translator'
       - '@netzmacht.contao_toolkit.callback_invoker'
       - '@contao.framework'
-    tags:
-      - 'validator.constraint_validator'
 
   netzmacht.contao_form.upload_validator:
     class: Netzmacht\ContaoFormBundle\Validator\Constraints\UploadValidator
     arguments:
       - '@translator'
-    tags:
-      - 'validator.constraint_validator'
