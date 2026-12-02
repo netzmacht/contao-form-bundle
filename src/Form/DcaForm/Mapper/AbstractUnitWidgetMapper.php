@@ -13,7 +13,7 @@ use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetTypeBuilder;
 use Override;
 
 /**
- * Base class of the widgets with text fields and a unit select menu (inputUnit, trbl).
+ * Base class of the widgets with text fields and a unit select menu like inputUnit.
  *
  * Like Contao, the attributes and the constraints of the widget (mandatory, minlength, maxlength, rgxp) apply to every
  * text field. The options of the widget are the units.

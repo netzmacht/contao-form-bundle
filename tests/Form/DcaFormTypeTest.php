@@ -19,7 +19,6 @@ use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\KeyValueWizardWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\ListWizardWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\SelectWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\TextWidgetMapper;
-use Netzmacht\ContaoFormBundle\Form\DcaForm\Mapper\TrblWidgetMapper;
 use Netzmacht\ContaoFormBundle\Form\DcaForm\WidgetTypeBuilder;
 use Netzmacht\ContaoFormBundle\Form\DcaFormType;
 use Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension;
@@ -44,7 +43,6 @@ final class DcaFormTypeTest extends TestCase
 {
     private const array INPUT_UNIT = ['inputType' => 'inputUnit', 'options' => ['px', 'em']];
 
-    private const array TRBL = ['inputType' => 'trbl', 'options' => ['px', 'em']];
 
     public function testMandatoryFieldRejectsEmptyValue(): void
     {
@@ -238,42 +236,6 @@ final class DcaFormTypeTest extends TestCase
         $form->submit(['size' => ['value' => '20', 'unit' => 'pt']]);
 
         self::assertFalse($form->isValid());
-    }
-
-    public function testTrblSubmitsAllSidesAndUnit(): void
-    {
-        $form = $this->createForm(['margin' => self::TRBL]);
-
-        $form->submit(['margin' => ['top' => '1', 'right' => '2', 'bottom' => '3', 'left' => '4', 'unit' => 'em']]);
-
-        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
-        self::assertSame(
-            ['top' => '1', 'right' => '2', 'bottom' => '3', 'left' => '4', 'unit' => 'em'],
-            $form->get('margin')->getData(),
-        );
-    }
-
-    public function testTrblDeserializesRecordValue(): void
-    {
-        $form = $this->createForm(
-            ['margin' => self::TRBL],
-            null,
-            null,
-            ['margin' => serialize(['top' => '1', 'right' => '', 'bottom' => '3', 'left' => '', 'unit' => 'em'])],
-        );
-
-        self::assertSame('3', $form->get('margin')->get('bottom')->getData());
-        self::assertSame('em', $form->get('margin')->get('unit')->getData());
-    }
-
-    public function testMandatoryTrblRequiresEverySide(): void
-    {
-        $form = $this->createForm(['margin' => ['eval' => ['mandatory' => true]] + self::TRBL]);
-
-        $form->submit(['margin' => ['top' => '1', 'right' => '2', 'bottom' => '', 'left' => '4', 'unit' => 'em']]);
-
-        self::assertFalse($form->isValid());
-        self::assertCount(1, $form->get('margin')->getErrors());
     }
 
     public function testListWizardIsMappedToListWizardType(): void
@@ -554,7 +516,6 @@ final class DcaFormTypeTest extends TestCase
                 new SelectWidgetMapper($framework, $invoker),
                 new TextWidgetMapper($framework),
                 new InputUnitWidgetMapper($framework, $invoker),
-                new TrblWidgetMapper($framework, $invoker),
                 new ListWizardWidgetMapper($framework),
                 new KeyValueWizardWidgetMapper($framework),
             ],

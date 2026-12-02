@@ -68,7 +68,6 @@ pass the data container driver as callbacks might need them. Following types are
  - `select`
  - `text`
  - `textarea`
- - `trbl`
 
 ### Custom mappers
 

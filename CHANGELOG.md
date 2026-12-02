@@ -22,10 +22,9 @@
    versions render an empty row to add an entry per submit
  - The Twig function `contao_form_backend_icon()` renders an icon of the backend theme in every supported Contao
    version
- - Support the DCA widgets `inputUnit` and `trbl` by the new form types `InputUnitType` and `TrblType`. The data uses
-   the format of Contao (`value`/`unit` and `top`/`right`/`bottom`/`left`/`unit`), a serialized value of a record is
-   deserialized. Like Contao, `mandatory`, `rgxp`, `minlength` and `maxlength` apply to every text field and the
-   options are the units. The backend form theme renders them like Contao
+ - Support the DCA widget `inputUnit` by the new form type `InputUnitType`. The data uses the format of Contao
+   (`value`/`unit`), a serialized value of a record is deserialized. Like Contao, `mandatory`, `rgxp`, `minlength` and
+   `maxlength` apply to the text field and the options are the units. The backend form theme renders it like Contao
  - `DcaFormType` uses the `default` of the fields if the form is created without data, like Contao does for a new
    record. A closure is called with the data container driver
  - Insert tags in the default value (`value`) of a form generator field are replaced like Contao does it

@@ -8,7 +8,6 @@ use Netzmacht\ContaoFormBundle\Form\FieldsetType;
 use Netzmacht\ContaoFormBundle\Form\InputUnitType;
 use Netzmacht\ContaoFormBundle\Form\KeyValueWizardType;
 use Netzmacht\ContaoFormBundle\Form\ListWizardType;
-use Netzmacht\ContaoFormBundle\Form\TrblType;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\RendersForms;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -49,19 +48,6 @@ final class BackendThemeTest extends TestCase
             $html,
         );
         self::assertStringNotContainsString('tl_text"', $html);
-    }
-
-    public function testRendersTrblLikeContao(): void
-    {
-        $html = $this->render('5.7.0.0', static function (FormBuilderInterface $builder): void {
-            $builder->add('margin', TrblType::class, ['units' => ['px' => 'px']]);
-        });
-
-        foreach (['top', 'right', 'bottom', 'left'] as $side) {
-            self::assertStringContainsString('class="tl_text_trbl trbl_' . $side . '"', $html);
-        }
-
-        self::assertStringContainsString('class="tl_select_unit"', $html);
     }
 
     public function testRendersListWizardWithRowWizardController(): void

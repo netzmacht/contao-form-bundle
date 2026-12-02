@@ -6,7 +6,7 @@ namespace Netzmacht\ContaoFormBundle\Form;
 
 use function array_replace;
 
-/** Options of the unit select menu of the InputUnitType and the TrblType. */
+/** Options of the unit select menu of the InputUnitType. */
 final class UnitOptions
 {
     /**
