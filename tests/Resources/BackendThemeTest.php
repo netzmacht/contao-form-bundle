@@ -10,6 +10,7 @@ use Netzmacht\ContaoFormBundle\Form\KeyValueWizardType;
 use Netzmacht\ContaoFormBundle\Form\ListWizardType;
 use Netzmacht\ContaoFormBundle\Tests\Fixtures\RendersForms;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -205,6 +206,31 @@ final class BackendThemeTest extends TestCase
 
         self::assertStringNotContainsString('picker-wizard', $html);
         self::assertStringNotContainsString('dcapicker', $html);
+    }
+
+    public function testMarksOnlyTheHeadlineOfARequiredExpandedChoiceAsMandatory(): void
+    {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
+            $builder->add('mode', ChoiceType::class, [
+                'label'    => 'Mode',
+                'choices'  => ['First' => 'a', 'Second' => 'b'],
+                'expanded' => true,
+                'required' => true,
+            ]);
+        });
+
+        self::assertSame(1, substr_count($html, '<span class="mandatory">*</span>'));
+        self::assertSame(1, substr_count($html, '<span class="invisible">'));
+        self::assertSame(1, substr_count($html, 'class="required"'));
+    }
+
+    public function testMarksARequiredSingleCheckboxAsMandatory(): void
+    {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
+            $builder->add('confirm', CheckboxType::class, ['label' => 'Confirm', 'required' => true]);
+        });
+
+        self::assertSame(1, substr_count($html, '<span class="mandatory">*</span>'));
     }
 
     public function testRendersAutogrowTextarea(): void

@@ -223,13 +223,14 @@
     </div>
 {% endblock %}
 
-{# Form label #}
+{# Form label. Like Contao, only the headline of a required expanded choice is mandatory, not each of its options. #}
 {%- block form_label -%}
     {% if label is not same as(false) -%}
+        {%- set mandatory = required and not (form.parent is not null and form.parent.vars.expanded|default(false)) -%}
         {% if not compound -%}
             {% set label_attr = label_attr|merge({'for': id}) %}
         {%- endif -%}
-        {% if required -%}
+        {% if mandatory -%}
             {% set label_attr = label_attr|merge({'class': (label_attr.class|default('') ~ ' required')|trim}) %}
         {%- endif -%}
         {% if label is empty -%}
@@ -243,7 +244,7 @@
             {%- endif -%}
         {%- endif -%}
         <{{ element|default('label') }}{% if label_attr %}{% with { attr: label_attr } %}{{ block('attributes') }}{% endwith %}{% endif %}>
-        {% if form.vars.required ?? false %}
+        {% if mandatory %}
             <span class="invisible">{{ 'MSC.mandatory'|trans({}, 'contao_default') }} </span>
         {% endif %}
         {%- if translation_domain is same as(false) -%}
@@ -251,7 +252,7 @@
         {%- else -%}
             {{- label|trans({}, translation_domain) -}}
         {%- endif -%}
-        {% if form.vars.required ?? false %}<span class="mandatory">*</span>{% endif %}
+        {% if mandatory %}<span class="mandatory">*</span>{% endif %}
         </{{ element|default('label') }}>
     {%- endif -%}
 {%- endblock form_label -%}

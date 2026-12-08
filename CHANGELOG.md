@@ -73,6 +73,7 @@
 
 ### Fixed
 
+ - The backend form theme marks only the headline of a required expanded choice as mandatory, not each of its options
  - Pass all template variables required by Contao 5 to the rich text editor template so that TinyMCE gets initialized
  - Use the configured `minlength` instead of `maxlength` for the `minlength` attribute of form generator fields
  - The `Rgxp` constraint is validated again. It was assigned to no validation group, so the Contao rgxp rules were
