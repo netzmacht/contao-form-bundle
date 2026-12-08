@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Netzmacht\ContaoFormBundle\Tests\Fixtures;
 
+use Contao\CoreBundle\Picker\PickerBuilderInterface;
 use Contao\CoreBundle\Routing\ScopeMatcher;
 use Netzmacht\Contao\Toolkit\Security\Csrf\CsrfTokenProvider;
 use Netzmacht\ContaoFormBundle\Form\Extension\ToggleableFieldsetExtension;
@@ -46,9 +47,18 @@ trait RendersForms
         $scopeMatcher->method('isBackendRequest')->willReturn($theme === 'contao_backend.html.twig');
         $scopeMatcher->method('isFrontendRequest')->willReturn($theme !== 'contao_backend.html.twig');
 
+        // The picker builder supports every context but "unknown" and links to /contao/picker?context=<context>
+        $pickerBuilder = $this->createStub(PickerBuilderInterface::class);
+        $pickerBuilder->method('supportsContext')->willReturnCallback(
+            static fn (string $context): bool => $context !== 'unknown',
+        );
+        $pickerBuilder->method('getUrl')->willReturnCallback(
+            static fn (string $context): string => '/contao/picker?context=' . $context,
+        );
+
         $formFactory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
-            ->addTypeExtension(new WidgetClassExtension($scopeMatcher))
+            ->addTypeExtension(new WidgetClassExtension($scopeMatcher, $pickerBuilder))
             ->addTypeExtension(new ToggleableFieldsetExtension())
             ->addType(new FieldsetType())
             ->getFormFactory();

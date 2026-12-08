@@ -43,6 +43,28 @@ final class BackendFeatureMappingTest extends TestCase
         self::assertArrayNotHasKey('chosen', $this->widgetOptions($mapper, ['inputType' => 'text']));
     }
 
+    public function testTextPassesDcaPicker(): void
+    {
+        $mapper = new TextWidgetMapper($this->framework());
+        $picker = ['context' => 'file', 'filesOnly' => true];
+
+        self::assertTrue(
+            $this->widgetOptions($mapper, ['inputType' => 'text', 'eval' => ['dcaPicker' => true]])['picker'],
+        );
+        self::assertSame(
+            ['context' => 'file', 'extras' => ['filesOnly' => true]],
+            $this->widgetOptions($mapper, ['inputType' => 'text', 'eval' => ['dcaPicker' => $picker]])['picker'],
+        );
+        self::assertSame(
+            ['context' => 'link', 'extras' => ['providers' => ['pagePicker']]],
+            $this->widgetOptions(
+                $mapper,
+                ['inputType' => 'text', 'eval' => ['dcaPicker' => ['providers' => ['pagePicker']]]],
+            )['picker'],
+        );
+        self::assertFalse($this->widgetOptions($mapper, ['inputType' => 'text'])['picker']);
+    }
+
     public function testTextareaGrowsUnlessDisabled(): void
     {
         $mapper = new TextareaWidgetMapper($this->framework());

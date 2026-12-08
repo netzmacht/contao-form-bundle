@@ -48,10 +48,12 @@
    - `chosen`: searchable select menu like `eval.chosen` (`contao--choices`)
    - `check_all`: "select all" for an expanded multiple choice (`contao--check-all`)
    - `color_picker`: color picker like `eval.colorpicker` (`contao--color-picker`)
+   - `picker`: picker like `eval.dcaPicker` in the backend, `true` for the link picker or
+     `['context' => 'file', 'extras' => [...]]`; the chosen values are written into the field
    - `autogrow`: a textarea without rich text editor grows with its content (`contao--textarea-autogrow`, enabled by
      default)
  - Forms built from a DCA pass the features on where the widget supports them: `eval.chosen` of a select menu,
-   `eval.colorpicker` of a text field and `eval.autogrow` of a textarea. A list of checkboxes offers "select all" unless
+   `eval.colorpicker` and `eval.dcaPicker` of a text field and `eval.autogrow` of a textarea. A list of checkboxes offers "select all" unless
    its options are grouped, like in the Contao backend
  - Every backend field stores the scroll position on focus (`contao--scroll-offset`), and a field with errors is the
    scroll target after submitting

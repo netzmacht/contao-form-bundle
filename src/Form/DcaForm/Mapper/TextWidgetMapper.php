@@ -16,6 +16,7 @@ use Symfony\Component\Form\Extension\Core\Type\TimeType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormTypeInterface;
 
+use function is_array;
 use function is_string;
 
 /**
@@ -75,6 +76,26 @@ final class TextWidgetMapper extends AbstractWidgetMapper
         // Color picker like eval.colorpicker of the Contao backend
         $options['contaoWidget']['color_picker'] = (bool) ($config['eval']['colorpicker'] ?? false);
 
+        // Picker like eval.dcaPicker of the Contao backend
+        $options['contaoWidget']['picker'] = $this->picker($config['eval']['dcaPicker'] ?? false);
+
         return $options;
+    }
+
+    /**
+     * Contao keeps the context among the extras of eval.dcaPicker, the option picker separates them.
+     *
+     * @return bool|array{context: string, extras: array<array-key, mixed>}
+     */
+    private function picker(mixed $dcaPicker): bool|array
+    {
+        if (! is_array($dcaPicker)) {
+            return $dcaPicker === true;
+        }
+
+        $context = is_string($dcaPicker['context'] ?? null) ? $dcaPicker['context'] : 'link';
+        unset($dcaPicker['context']);
+
+        return ['context' => $context, 'extras' => $dcaPicker];
     }
 }

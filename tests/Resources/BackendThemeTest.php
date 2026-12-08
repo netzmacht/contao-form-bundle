@@ -166,6 +166,47 @@ final class BackendThemeTest extends TestCase
         self::assertStringContainsString('<div data-contao--color-picker-target="button"></div>', $html);
     }
 
+    public function testRendersPickerLikeTheDcaPickerOfContao(): void
+    {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
+            $builder->add('url', TextType::class, ['label' => 'Target', 'contaoWidget' => ['picker' => true]]);
+        });
+
+        self::assertStringContainsString('class="widget wizard dcapicker"', $html);
+        self::assertStringContainsString(
+            '<input type="text" id="form_url" name="form[url]"',
+            $html,
+        );
+        self::assertStringContainsString(
+            '<a href="/contao/picker?context=link" class="picker-wizard" data-input="form_url" data-title="Target"',
+            $html,
+        );
+        self::assertStringContainsString('Backend.openModalSelector(', $html);
+        self::assertStringContainsString('[pickpage.svg]</a>', $html);
+    }
+
+    public function testRendersPickerOfAContextWithIcon(): void
+    {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
+            $builder->add('file', TextType::class, [
+                'contaoWidget' => ['picker' => ['context' => 'file', 'extras' => ['icon' => 'pickfile.svg']]],
+            ]);
+        });
+
+        self::assertStringContainsString('<a href="/contao/picker?context=file" class="picker-wizard"', $html);
+        self::assertStringContainsString('[pickfile.svg]</a>', $html);
+    }
+
+    public function testOmitsPickerOfAnUnsupportedContext(): void
+    {
+        $html = $this->render(static function (FormBuilderInterface $builder): void {
+            $builder->add('url', TextType::class, ['contaoWidget' => ['picker' => ['context' => 'unknown']]]);
+        });
+
+        self::assertStringNotContainsString('picker-wizard', $html);
+        self::assertStringNotContainsString('dcapicker', $html);
+    }
+
     public function testRendersAutogrowTextarea(): void
     {
         $html = $this->render(static function (FormBuilderInterface $builder): void {

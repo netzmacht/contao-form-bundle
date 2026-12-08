@@ -41,7 +41,19 @@
     {% endif %}
     {{- parent() -}}
     {% if form.vars.contaoWidget.color_picker|default(false) %}<div data-contao--color-picker-target="button"></div>{% endif %}
+    {% if form.vars.contaoWidget.picker|default(null) %}{{ block('contao_picker_wizard') }}{% endif %}
 {%- endblock form_widget_simple %}
+
+{# The picker of a text field like eval.dcaPicker. It opens the modal selector of Contao and writes the chosen values
+   into the field, as the dcapicker action of the contao--modal-selector controller, which expects the ids of a DCA
+   field (ctrl_<name>). #}
+{% block contao_picker_wizard -%}
+    {%- set picker_title = label is same as(false) ? '' : (label is empty ? name|humanize : label|trans(label_translation_parameters, translation_domain)) -%}
+    {{ ' ' }}<a href="{{ form.vars.contaoWidget.picker.url }}" class="picker-wizard" data-input="{{ id }}" data-title="{{ picker_title }}"
+        onclick="const input = document.getElementById(this.dataset.input); Backend.openModalSelector({id: 'tl_listing', title: this.dataset.title, url: this.href + '&amp;value=' + encodeURIComponent(input.value), callback: (picker, value) =&gt; { input.value = value.join(','); input.dispatchEvent(new Event('change')); }}); return false;">
+        {{- backend_icon(form.vars.contaoWidget.picker.icon, 'MSC.pagepicker'|trans({}, 'contao_default')) -}}
+    </a>
+{%- endblock contao_picker_wizard %}
 
 {% block textarea_widget -%}
     {% set attr = attr|merge({class: (attr.class|default('') ~ ' tl_textarea')|trim}) %}

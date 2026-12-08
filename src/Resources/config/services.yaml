@@ -29,6 +29,7 @@ services:
     class: Netzmacht\ContaoFormBundle\Form\Extension\WidgetClassExtension
     arguments:
       - '@contao.routing.scope_matcher'
+      - '@contao.picker.builder'
 
   netzmacht.contao_form.extension.rte:
     class: Netzmacht\ContaoFormBundle\Form\Extension\RichTextExtension
